@@ -146,8 +146,8 @@ export default function BookingWizard() {
       const numAge = parseInt(form.age, 10);
       if (!(numAge >= 12 && numAge <= 90)) return 'Please enter an age between 12 and 90.';
       if (form.city.trim().length < 2) return 'Please enter your city or area.';
-      if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) {
-        return 'Please check your email address, or leave it blank.';
+      if (!form.email || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+        return 'Please enter a valid email address.';
       }
       if (!singleSelect.gender) return 'Please select your gender.';
     }
@@ -259,7 +259,7 @@ export default function BookingWizard() {
       age: form.age,
       gender: singleSelect.gender,
       city: form.city.trim(),
-      email: form.email.trim() || `${form.phone}@fitnesswithgomzi.com`,
+      email: form.email.trim(),
       goals: multiSelect.goals,
       conditions: multiSelect.conds,
       medicines: form.meds.trim(),
@@ -512,7 +512,7 @@ export default function BookingWizard() {
               </label>
 
               <label className="field">
-                Email (optional)
+                Email *
                 <input
                   type="email"
                   autoComplete="email"
