@@ -1,7 +1,7 @@
 export const CONFIG = {
   API_URL: import.meta.env.VITE_API_URL || 'http://localhost:80',
   SUBMIT_URL: import.meta.env.VITE_SUBMIT_URL || '',
-  SLOT_CAPACITY: 3,
+  SLOT_CAPACITY: 4,
   SLOT_TIMES: ['7:00 AM', '7:45 AM', '8:30 AM', '9:15 AM', '10:00 AM', '10:45 AM'],
   DAYS_AHEAD: 10,
   CLOSED_WEEKDAYS: [],

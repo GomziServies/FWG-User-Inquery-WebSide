@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   CONFIG,
   BRANCHES,
@@ -55,6 +55,7 @@ export default function BookingWizard() {
   const [dayIndex, setDayIndex] = useState(-1);
   const [slot, setSlot] = useState('');
   const [bookedCounts, setBookedCounts] = useState({});
+  const [slotsLoading, setSlotsLoading] = useState(false);
   const [bookingId, setBookingId] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
   const [sending, setSending] = useState(false);
@@ -69,33 +70,77 @@ export default function BookingWizard() {
     }).catch(() => {});
   };
 
-  // Fetch slot counts from backend API if configured
-  useEffect(() => {
-    if (!CONFIG.SUBMIT_URL || !branch || dayIndex < 0) return;
-    const selectedDay = daysList[dayIndex];
-    if (!selectedDay) return;
-
-    const cacheKey = `${branch}|${selectedDay.iso}`;
-    if (bookedCounts[cacheKey]) return;
+  // Fetch slot availability from fg-api
+  const fetchSlotAvailability = useCallback((branchKey, dateIso) => {
+    if (!branchKey || !dateIso) return null;
+    const cacheKey = `${branchKey}|${dateIso}`;
+    setSlotsLoading(true);
 
     const controller = new AbortController();
-    fetch(
-      `${CONFIG.SUBMIT_URL}?action=slots&branch=${encodeURIComponent(branch)}&date=${selectedDay.iso}`,
-      { signal: controller.signal }
-    )
+    const endpoint = `${CONFIG.API_URL}/public/v1/contact-inquiry/slots?branch=${encodeURIComponent(
+      branchKey
+    )}&date=${encodeURIComponent(dateIso)}`;
+
+    fetch(endpoint, { signal: controller.signal })
       .then((res) => res.json())
-      .then((data) => {
+      .then((json) => {
+        const counts = json?.data?.counts || json?.counts || {};
         setBookedCounts((prev) => ({
           ...prev,
-          [cacheKey]: data.counts || {}
+          [cacheKey]: counts
         }));
+        setSlotsLoading(false);
       })
-      .catch(() => {
-        // Fallback gracefully to local state
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          // Fallback to SUBMIT_URL if configured
+          if (CONFIG.SUBMIT_URL) {
+            fetch(
+              `${CONFIG.SUBMIT_URL}?action=slots&branch=${encodeURIComponent(
+                branchKey
+              )}&date=${encodeURIComponent(dateIso)}`
+            )
+              .then((r) => r.json())
+              .then((d) => {
+                setBookedCounts((prev) => ({
+                  ...prev,
+                  [cacheKey]: d.counts || {}
+                }));
+              })
+              .catch(() => {});
+          }
+          setSlotsLoading(false);
+        }
       });
 
     return () => controller.abort();
-  }, [branch, dayIndex, daysList, bookedCounts]);
+  }, []);
+
+  useEffect(() => {
+    if (!branch || dayIndex < 0) return;
+    const selectedDay = daysList[dayIndex];
+    if (!selectedDay) return;
+
+    const cancel = fetchSlotAvailability(branch, selectedDay.iso);
+    return () => {
+      if (typeof cancel === 'function') cancel();
+    };
+  }, [branch, dayIndex, daysList, fetchSlotAvailability]);
+
+  // Auto-deselect slot if newly fetched counts show that the chosen slot is full
+  useEffect(() => {
+    if (!slot || !branch || dayIndex < 0) return;
+    const selectedDay = daysList[dayIndex];
+    if (!selectedDay) return;
+    const cacheKey = `${branch}|${selectedDay.iso}`;
+    const counts = bookedCounts[cacheKey];
+    if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 4)) {
+      setSlot('');
+      setErrorMessage(
+        `Slot ${slot} is currently fully booked (${CONFIG.SLOT_CAPACITY}/${CONFIG.SLOT_CAPACITY}). Please choose an available time slot.`
+      );
+    }
+  }, [bookedCounts, branch, dayIndex, daysList, slot]);
 
   const handleInputChange = (field, value) => {
     let cleanVal = value;
@@ -178,6 +223,12 @@ export default function BookingWizard() {
     if (step === 6) {
       if (!branch) return 'Please choose your nearest branch.';
       if (dayIndex < 0 || !slot) return 'Please choose a day and a time slot.';
+      const selectedDay = daysList[dayIndex];
+      const cacheKey = selectedDay ? `${branch}|${selectedDay.iso}` : '';
+      const counts = bookedCounts[cacheKey];
+      if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 4)) {
+        return `Selected time slot (${slot}) is fully booked (maximum ${CONFIG.SLOT_CAPACITY} persons). Please choose another slot.`;
+      }
     }
 
     return '';
@@ -374,11 +425,24 @@ export default function BookingWizard() {
         details: structuredDetails
       };
 
-      await fetch(`${CONFIG.API_URL}/public/v1/contact-inquiry`, {
+      const apiRes = await fetch(`${CONFIG.API_URL}/public/v1/contact-inquiry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inquiryPayload)
       });
+
+      const apiJson = await apiRes.json().catch(() => ({}));
+      if (!apiRes.ok) {
+        setSending(false);
+        const errText =
+          apiJson?.message || 'The selected time slot is fully booked. Please choose another slot.';
+        setErrorMessage(errText);
+        if (selectedBranchObj.key && selectedDayObj.iso) {
+          fetchSlotAvailability(selectedBranchObj.key, selectedDayObj.iso);
+        }
+        setSlot('');
+        return;
+      }
     } catch (apiErr) {
       console.warn('API submission error:', apiErr);
     }
@@ -758,34 +822,59 @@ export default function BookingWizard() {
                 Select a branch and a day to see available time slots.
               </div>
             ) : (
-              <div className="slots">
-                {CONFIG.SLOT_TIMES.map((t) => {
-                  const booked = (counts && counts[t]) || 0;
-                  const seatsLeft = Math.max(0, CONFIG.SLOT_CAPACITY - booked);
-                  const isFull = seatsLeft === 0;
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
+                    Available Time Slots (Max {CONFIG.SLOT_CAPACITY} Persons Per Slot)
+                  </span>
+                  {slotsLoading && (
+                    <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <span className="spinner-dot" /> Checking live slot status...
+                    </span>
+                  )}
+                </div>
+                <div className="slots">
+                  {CONFIG.SLOT_TIMES.map((t) => {
+                    const booked = (counts && counts[t]) || 0;
+                    const capacity = CONFIG.SLOT_CAPACITY || 4;
+                    const seatsLeft = Math.max(0, capacity - booked);
+                    const isFull = booked >= capacity;
 
-                  return (
-                    <button
-                      type="button"
-                      key={t}
-                      className="slot"
-                      disabled={isFull}
-                      aria-pressed={slot === t}
-                      onClick={() => setSlot(t)}
-                    >
-                      <b>{t}</b>
-                      <small>
-                        {isFull
-                          ? 'Full'
-                          : counts
-                          ? seatsLeft === 1
-                            ? '1 seat left'
-                            : `${seatsLeft} seats left`
-                          : 'Available'}
-                      </small>
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        type="button"
+                        key={t}
+                        className={`slot ${isFull ? 'slot-full' : ''}`}
+                        disabled={isFull}
+                        aria-pressed={slot === t}
+                        onClick={() => setSlot(t)}
+                        title={
+                          isFull
+                            ? `Full: ${booked}/${capacity} booked`
+                            : `${seatsLeft} of ${capacity} seats remaining`
+                        }
+                      >
+                        <b>{t}</b>
+                        <div className="slot-fulfillment">
+                          <span
+                            className={`slot-count-badge ${
+                              isFull ? 'full' : booked > 0 ? 'partial' : 'empty'
+                            }`}
+                          >
+                            {booked} / {capacity} Booked
+                          </span>
+                        </div>
+                        <small className="slot-availability-text">
+                          {isFull
+                            ? '4 / 4 Full'
+                            : seatsLeft === 1
+                            ? 'Only 1 seat left'
+                            : `${seatsLeft} seats left`}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </>
@@ -906,7 +995,7 @@ export default function BookingWizard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <h3 style={{ margin: 0, fontSize: '28px', color: 'var(--ink)' }}>You’re booked, {firstName}!</h3>
                 <span style={{ fontSize: '15px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                  Our team will confirm your slot on WhatsApp with preparation steps.
+                  Check your email for confirmation and join our WhatsApp community for further updates and important instructions.
                 </span>
               </div>
             </div>
