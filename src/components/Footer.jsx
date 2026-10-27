@@ -66,6 +66,9 @@ export default function Footer() {
           <a href="#faq" style={{ color: 'var(--lime)' }}>
             Privacy &amp; FAQs
           </a>
+          <a href="#cookie-policy" style={{ color: 'var(--lime)' }}>
+            Cookie &amp; Data Policy
+          </a>
         </div>
       </div>
 

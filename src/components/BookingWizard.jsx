@@ -9,6 +9,7 @@ import {
   getDaysList
 } from '../data/constants';
 import { getHealthScorePDFBlob, downloadHealthScorePDF } from '../utils/pdfGenerator';
+import { shareBookingWithTracker, stopTracking } from '../utils/visitorTracking';
 
 export default function BookingWizard() {
   const daysList = React.useMemo(() => getDaysList(), []);
@@ -50,6 +51,7 @@ export default function BookingWizard() {
     blood: false,
     content: false
   });
+  const [trackingStopped, setTrackingStopped] = useState(false);
 
   const [branch, setBranch] = useState('');
   const [dayIndex, setDayIndex] = useState(-1);
@@ -145,7 +147,8 @@ export default function BookingWizard() {
   const handleInputChange = (field, value) => {
     let cleanVal = value;
     if (field === 'phone') {
-      cleanVal = cleanVal.replace(/\D/g, '').slice(-10);
+      // Keep the whole number, country code included (the CRM matches on the last 10 digits)
+      cleanVal = cleanVal.replace(/\D/g, '').slice(0, 15);
     }
     setForm((prev) => ({ ...prev, [field]: cleanVal }));
     if (errorMessage) setErrorMessage('');
@@ -187,7 +190,8 @@ export default function BookingWizard() {
   const validateCurrentStep = () => {
     if (step === 1) {
       if (form.name.trim().length < 2) return 'Please enter your full name.';
-      if (!/^[6-9]\d{9}$/.test(form.phone)) return 'Please enter a valid 10-digit WhatsApp number.';
+      if (!/^(?:[6-9]\d{9}|\d{11,15})$/.test(form.phone))
+        return 'Please enter a valid WhatsApp number (10 digits, or with country code).';
       const numAge = parseInt(form.age, 10);
       if (!(numAge >= 12 && numAge <= 90)) return 'Please enter an age between 12 and 90.';
       if (form.city.trim().length < 2) return 'Please enter your city or area.';
@@ -409,13 +413,22 @@ export default function BookingWizard() {
       uploadedFileUrl: uploadedFileUrl || null
     };
 
+    // Confirming the booking is the visitor's agreement (notice above the button): share the booking's contact
+    // details with the visitor tracker first, so the CRM lead exists and this inquiry joins it (one FWG lead).
+    const inquirySubject = `Health Score 100 Free Check - ${selectedBranchObj.name}`;
+    const visitorId = await shareBookingWithTracker(
+      { name: form.name.trim(), phone: form.phone, email: bookingData.email, city: form.city.trim() },
+      inquirySubject
+    );
+    if (visitorId) structuredDetails.visitor_id = visitorId;
+
     // Step D: Submit to fg-api contact-inquiry
     try {
       const inquiryPayload = {
         name: form.name.trim(),
         email: bookingData.email,
         mobile: form.phone,
-        subject: `Health Score 100 Free Check - ${selectedBranchObj.name}`,
+        subject: inquirySubject,
         source: 'https://fitnesswithgomzi.com/health-score',
         message: formattedSummaryText,
         file: uploadedFileUrl || undefined,
@@ -543,9 +556,9 @@ export default function BookingWizard() {
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
-                  autoComplete="tel-national"
-                  placeholder="10-digit mobile number"
+                  maxLength={15}
+                  autoComplete="tel"
+                  placeholder="Mobile number (country code optional)"
                   value={form.phone}
                   onChange={(e) => handleInputChange('phone', e.target.value)}
                 />
@@ -1473,6 +1486,23 @@ export default function BookingWizard() {
             <div className="err" role="alert">
               {errorMessage}
             </div>
+          )}
+
+          {step === 6 && (
+            <p style={{ margin: '0 0 12px', fontSize: '12.5px', lineHeight: 1.55, color: 'var(--muted)' }}>
+              By confirming you agree that Fitness With Gomzi saves your details and your activity on this site (pages
+              viewed, how you found us) so our team can follow up.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  stopTracking();
+                  setTrackingStopped(true);
+                }}
+                style={{ background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+              >
+                {trackingStopped ? 'Tracking stopped on this device' : 'Stop tracking on this device'}
+              </button>
+            </p>
           )}
 
           <div className="navrow">
