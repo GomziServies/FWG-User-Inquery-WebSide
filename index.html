@@ -30,6 +30,13 @@
       fbq('track', 'PageView');
     </script>
     <!-- End Meta Pixel Code -->
+
+    <!-- FG Group visitor tracker: counts this visit anonymously (no name, phone, email or persistent id)
+         until the cookie banner is answered. "Accept All" turns this browser into a tracked visitor whose
+         visit summary (pages, device, browser storage) lands in the CRM marketing panel as a "Website
+         Visitor" lead; the booking form then adds the contact details to that same lead. "Reject All"
+         stops everything and wipes the visitor id. data-site maps to src/config/website-sources.js in fg-api. -->
+    <script src="%VITE_API_URL%/public/v1/visitor/tracker.js" data-site="fwg-health-score" defer></script>
   </head>
   <body>
     <!-- Meta Pixel Noscript Fallback -->

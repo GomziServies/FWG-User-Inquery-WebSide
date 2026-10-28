@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 export default function Footer() {
+  const [trackingStopped, setTrackingStopped] = useState(false);
   return (
     <footer>
       <div className="wrap foot">
@@ -66,9 +67,33 @@ export default function Footer() {
           <a href="#faq" style={{ color: 'var(--lime)' }}>
             Privacy &amp; FAQs
           </a>
-          <a href="#cookie-policy" style={{ color: 'var(--lime)' }}>
+          <a
+            href="https://fggroup.in/cookie-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'var(--onDark)' }}
+          >
             Cookie &amp; Data Policy
           </a>
+          <button
+            type="button"
+            onClick={() => {
+              // Withdraws the agreement given by the cookie banner or the booking form: the visitor
+              // tracker stops sharing details and visit activity with the CRM from this browser.
+              try {
+                if (window.fgTracker && window.fgTracker.rejectCookies) window.fgTracker.rejectCookies();
+                else {
+                  if (window.fgTracker && window.fgTracker.setConsent) window.fgTracker.setConsent(false);
+                  else localStorage.setItem('fg_lead_consent', '0');
+                  localStorage.removeItem('fg_vid');
+                }
+              } catch {}
+              setTrackingStopped(true);
+            }}
+            style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'var(--onDark2)' }}
+          >
+            {trackingStopped ? 'Tracking stopped on this device' : 'Stop tracking on this device'}
+          </button>
         </div>
       </div>
 

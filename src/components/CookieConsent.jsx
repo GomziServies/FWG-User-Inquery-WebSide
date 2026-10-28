@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
 
 const CHOICE_KEY = 'fg_cookie_choice';
+const POLICY_URL = 'https://fggroup.in/cookie-policy';
 
+/**
+ * Cookie banner for the FWG Health Score page. "Accept All" is the consent for the visitor tracker
+ * (fg-api /public/v1/visitor/tracker.js): from then on this browser gets a persistent visitor id and
+ * the visit summary (pages, device, browser storage) is saved in the CRM as a "Website Visitor" lead —
+ * no personal details until the booking form is sent. "Reject All" wipes the visitor id and stops the
+ * tracker. The policy lives on the FG Group site because it covers all group landing pages.
+ */
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
@@ -31,8 +39,8 @@ export default function CookieConsent() {
   return (
     <div style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 2147483000,
-      background: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(8px)',
-      borderTop: '2px solid var(--lime, #a3e635)',
+      background: 'rgba(11, 18, 16, 0.97)', backdropFilter: 'blur(8px)',
+      borderTop: '2px solid var(--lime, #9BC028)',
       padding: '0',
       animation: 'fgCookieSlideUp 0.4s ease-out',
     }}>
@@ -44,18 +52,21 @@ export default function CookieConsent() {
       `}</style>
       <div className="wrap" style={{
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '16px',
-        padding: '18px 20px', maxWidth: '1100px', margin: '0 auto',
+        padding: '18px 0', maxWidth: '1100px', margin: '0 auto',
       }}>
         <div style={{ flex: '1 1 400px', minWidth: 0 }}>
           <p style={{
-            margin: 0, color: '#d1d5db', fontSize: '14px', lineHeight: 1.6,
+            margin: 0, color: 'var(--onDark, #D9E0DD)', fontSize: '14px', lineHeight: 1.6,
           }}>
             <span style={{ fontSize: '18px', marginRight: '8px', verticalAlign: 'middle' }}>&#x1F36A;</span>
             We use cookies and browser storage to improve your experience and analyse site traffic.
-            Anonymous visit data is collected on page load.{' '}
+            Accepting lets our team's CRM save your visit summary (pages viewed, interests, device and
+            browser storage) — no personal details are added unless you send the booking form.{' '}
             <a
-              href="#cookie-policy"
-              style={{ color: 'var(--lime, #a3e635)', textDecoration: 'underline', fontWeight: 600 }}
+              href={POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--lime, #9BC028)', textDecoration: 'underline', fontWeight: 600 }}
             >
               Read our Cookie &amp; Data Policy
             </a>
@@ -67,7 +78,7 @@ export default function CookieConsent() {
             onClick={reject}
             style={{
               padding: '10px 24px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)',
-              background: 'transparent', color: '#d1d5db', fontSize: '14px', fontWeight: 600,
+              background: 'transparent', color: 'var(--onDark, #D9E0DD)', fontSize: '14px', fontWeight: 600,
               cursor: 'pointer', transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => { e.target.style.background = 'rgba(255,255,255,0.1)'; }}
@@ -80,9 +91,9 @@ export default function CookieConsent() {
             onClick={accept}
             style={{
               padding: '10px 24px', borderRadius: '8px', border: 'none',
-              background: 'var(--lime, #a3e635)', color: '#111', fontSize: '14px', fontWeight: 700,
+              background: 'var(--lime, #9BC028)', color: '#0B1210', fontSize: '14px', fontWeight: 700,
               cursor: 'pointer', transition: 'all 0.2s',
-              boxShadow: '0 2px 8px rgba(163, 230, 53, 0.3)',
+              boxShadow: '0 2px 8px rgba(155, 192, 40, 0.3)',
             }}
             onMouseEnter={(e) => { e.target.style.opacity = '0.9'; }}
             onMouseLeave={(e) => { e.target.style.opacity = '1'; }}
