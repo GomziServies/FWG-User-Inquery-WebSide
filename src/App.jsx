@@ -12,6 +12,7 @@ import FAQ from './components/FAQ';
 import BottomCTA from './components/BottomCTA';
 import Footer from './components/Footer';
 import WhatsAppFloat from './components/WhatsAppFloat';
+import CookieConsent from './components/CookieConsent';
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
       </main>
       <Footer />
       <WhatsAppFloat />
+      <CookieConsent />
     </div>
   );
 }

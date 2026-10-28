@@ -9,6 +9,7 @@ import {
   getDaysList
 } from '../data/constants';
 import { getHealthScorePDFBlob, downloadHealthScorePDF } from '../utils/pdfGenerator';
+import SubmitNotice from './SubmitNotice';
 
 export default function BookingWizard() {
   const daysList = React.useMemo(() => getDaysList(), []);
@@ -302,6 +303,35 @@ export default function BookingWizard() {
 
     const hasSafetyFlag = PARQ_QUESTIONS.some((q) => parq[q.id] === 'Yes');
 
+    const bookingSubject = `Health Score 100 Free Check - ${selectedBranchObj.name}`;
+
+    // Sending the booking is the visitor's agreement (the notice above the confirm button says so). Hand
+    // the typed details to the visitor tracker first: it sends them with the visit activity, so the CRM
+    // lead (platform 'website_visitor') exists before this booking joins it. Capped at 2.5s so a slow
+    // tracker never delays the booking itself.
+    if (typeof window !== 'undefined' && window.fgTracker && window.fgTracker.consentOnSubmit) {
+      try {
+        await Promise.race([
+          window.fgTracker.consentOnSubmit(
+            {
+              full_name: String(form.name || '').trim(),
+              phone_number: String(form.phone || '').replace(/\D/g, ''),
+              email: String(form.email || '').trim(),
+            },
+            bookingSubject
+          ),
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      } catch {}
+    }
+
+    // Tie this booking to the visitor tracker's id so the CRM joins it to the same lead
+    // (the "website_visitor" lead) instead of creating a duplicate.
+    const visitorId =
+      (typeof window !== 'undefined' && window.fgTracker && window.fgTracker.visitorId) ||
+      (typeof window !== 'undefined' && window.localStorage && (() => { try { return localStorage.getItem('fg_vid'); } catch { return null; } })()) ||
+      null;
+
     const bookingData = {
       bookingId: generatedId,
       submittedAt: new Date().toISOString(),
@@ -403,10 +433,11 @@ export default function BookingWizard() {
       `Anonymous Research: ${consent.content ? 'Agreed' : 'Not agreed'}`
     ].join('\n');
 
-    // Step C: Structured details payload
+    // Step C: Structured details payload (visitor_id joins the booking to the tracker's own lead)
     const structuredDetails = {
       ...bookingData,
-      uploadedFileUrl: uploadedFileUrl || null
+      uploadedFileUrl: uploadedFileUrl || null,
+      ...(visitorId ? { visitor_id: visitorId } : {})
     };
 
     // Step D: Submit to fg-api contact-inquiry
@@ -415,7 +446,7 @@ export default function BookingWizard() {
         name: form.name.trim(),
         email: bookingData.email,
         mobile: form.phone,
-        subject: `Health Score 100 Free Check - ${selectedBranchObj.name}`,
+        subject: bookingSubject,
         source: 'https://fitnesswithgomzi.com/health-score',
         message: formattedSummaryText,
         file: uploadedFileUrl || undefined,
@@ -1474,6 +1505,8 @@ export default function BookingWizard() {
               {errorMessage}
             </div>
           )}
+
+          <SubmitNotice />
 
           <div className="navrow">
             {step > 1 ? (
