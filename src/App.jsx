@@ -11,7 +11,6 @@ import Branches from './components/Branches';
 import FAQ from './components/FAQ';
 import BottomCTA from './components/BottomCTA';
 import Footer from './components/Footer';
-import CookiePolicy from './components/CookiePolicy';
 import CookieConsent from './components/CookieConsent';
 import WhatsAppFloat from './components/WhatsAppFloat';
 
@@ -31,7 +30,6 @@ export default function App() {
         <FAQ />
         <BottomCTA />
       </main>
-      <CookiePolicy />
       <Footer />
       <WhatsAppFloat />
       <CookieConsent />
