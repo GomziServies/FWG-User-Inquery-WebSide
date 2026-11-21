@@ -135,27 +135,21 @@ export function createHealthScorePDF(data = {}) {
   let currentY = topY + boxHeight + 4; // ~31mm
 
   // ----------------------------------------------------
-  // SECTION 1: CANDIDATE PROFILE & DEMOGRAPHICS
+  // SECTION 1: CANDIDATE & APPOINTMENT DETAILS
   // ----------------------------------------------------
-  drawSectionTitle('1. CANDIDATE PROFILE & DEMOGRAPHICS', currentY);
+  drawSectionTitle('1. CANDIDATE & APPOINTMENT DETAILS', currentY);
   currentY += 1.8;
-
-  const goalsText = Array.isArray(data.goals) && data.goals.length > 0 
-    ? data.goals.join(', ') 
-    : (data.goals || 'General Health & Fitness');
 
   autoTable(doc, {
     ...commonTableStyles,
     startY: currentY,
-    head: [['Sr', 'Profile Item', 'Candidate Intake Value', 'Clinical Verification / Status']],
+    head: [['Sr', 'Profile Item', 'Candidate Value', 'Clinical Verification / Status']],
     body: [
       ['1', 'Full Name', data.name || '-', 'Primary Member Identity Confirmed'],
-      ['2', 'Contact Phone', data.phone || '-', 'Verified Active WhatsApp Contact'],
-      ['3', 'Email Address', data.email || '-', 'Digital Intake Report Recipient'],
-      ['4', 'Age & Gender', `${data.age || '-'} Years | ${data.gender || '-'}`, 'Demographic Baseline Recorded'],
-      ['5', 'City / Branch', `${data.city || '-'} | ${data.branch || '-'}`, 'Assigned Clinical Testing Center'],
-      ['6', 'Primary Goal(s)', goalsText, 'Focused Consultation Target'],
-      ['7', 'Medical Flag', data.safetyFlag || 'No Contraindications', data.safetyFlag && data.safetyFlag !== 'No' ? 'Supervised Protocol Required' : 'Cleared for 9-Station Protocol']
+      ['2', 'Mobile Number', data.phone || '-', 'Verified Active Contact'],
+      ['3', 'Email Address', data.email || '-', 'Digital Report Recipient'],
+      ['4', 'Branch', data.branch || '-', 'Assigned Clinical Testing Center'],
+      ['5', 'Date & Slot', `${data.dateLabel || data.date || '-'} | ${data.slot || '-'}`, '45-Minute Fasting Appointment']
     ],
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
@@ -168,69 +162,9 @@ export function createHealthScorePDF(data = {}) {
   currentY = doc.lastAutoTable.finalY + 3.2;
 
   // ----------------------------------------------------
-  // SECTION 2: CLINICAL INTAKE & LIFESTYLE ASSESSMENT
+  // SECTION 2: 45-MINUTE 9-STATION CLINICAL TIMELINE
   // ----------------------------------------------------
-  drawSectionTitle('2. CLINICAL INTAKE & LIFESTYLE ASSESSMENT', currentY);
-  currentY += 1.8;
-
-  const condsText = Array.isArray(data.conditions) && data.conditions.length > 0 
-    ? data.conditions.join(', ') 
-    : (data.conditions || 'None Reported');
-
-  autoTable(doc, {
-    ...commonTableStyles,
-    startY: currentY,
-    head: [['Sr', 'Assessment Parameter', 'Candidate Response', 'Clinical Category / Benchmark']],
-    body: [
-      ['1', 'Physical Activity Level', data.activity || 'Moderate Active', 'Metabolic Baseline Expenditure'],
-      ['2', 'Daily Sleep Duration', data.sleep || '7 - 8 Hours', 'Neurological & Tissue Recovery Index'],
-      ['3', 'Dietary Preference', data.diet || 'Balanced', 'Nutritional Baseline Intake'],
-      ['4', 'Perceived Stress Level', data.stress || 'Normal', 'Autonomic Tone & Cortisol Benchmark'],
-      ['5', 'Tobacco / Alcohol Habit', data.smokingAlcohol || 'Never', 'Cardiovascular & Hepatic Risk Screen'],
-      ['6', 'Pre-existing Conditions', condsText, 'Medical History Alert'],
-      ['7', 'Prescription Medications', data.medicines || 'None Reported', 'Pharmacological Cross-Reference'],
-      ['8', 'Musculoskeletal Limitations', data.injury || 'None Reported', 'Biomechanical Kinetic Restriction']
-    ],
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 50 },
-      2: { cellWidth: 68 },
-      3: { cellWidth: 58 }
-    }
-  });
-
-  currentY = doc.lastAutoTable.finalY + 3.2;
-
-  // ----------------------------------------------------
-  // SECTION 3: PAR-Q CARDIOVASCULAR & EXERCISE SAFETY CLEARANCE
-  // ----------------------------------------------------
-  drawSectionTitle('3. PAR-Q CARDIOVASCULAR & EXERCISE SAFETY CLEARANCE', currentY);
-  currentY += 1.8;
-
-  autoTable(doc, {
-    ...commonTableStyles,
-    startY: currentY,
-    head: [['Sr', 'PAR-Q Medical Screen Item', 'Response', 'Clinical Safety Clearance Status']],
-    body: [
-      ['1', 'Chest discomfort or pain during physical exertion or at rest', data.parqChestPain || 'No', 'Cleared for Active Treadmill Stress Protocol'],
-      ['2', 'Episodes of dizziness, loss of balance, or blackouts', data.parqDizzy || 'No', 'Cleared for Dynamic Balance & Agility Scan'],
-      ['3', 'Doctor advised exercise only under medical supervision', data.parqDoctorAdvice || 'No', 'Approved for Full 9-Station Assessment'],
-      ['4', 'History of anabolic or performance enhancement agent use', data.steroidUse || 'Never', 'Endocrine & Metabolic Baseline Verified']
-    ],
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 92 },
-      2: { cellWidth: 24, halign: 'center' },
-      3: { cellWidth: 60 }
-    }
-  });
-
-  currentY = doc.lastAutoTable.finalY + 3.2;
-
-  // ----------------------------------------------------
-  // SECTION 4: 45-MINUTE 9-STATION CLINICAL TIMELINE
-  // ----------------------------------------------------
-  drawSectionTitle('4. 45-MINUTE 9-STATION CLINICAL TIMELINE', currentY);
+  drawSectionTitle('2. 45-MINUTE 9-STATION CLINICAL TIMELINE', currentY);
   currentY += 1.8;
 
   autoTable(doc, {
@@ -260,9 +194,9 @@ export function createHealthScorePDF(data = {}) {
   currentY = doc.lastAutoTable.finalY + 3.2;
 
   // ----------------------------------------------------
-  // SECTION 5: NOTES AND PRE-TEST ASSUMPTIONS / FASTING RULES
+  // SECTION 3: NOTES AND PRE-TEST ASSUMPTIONS / FASTING RULES
   // ----------------------------------------------------
-  drawSectionTitle('5. NOTES AND PRE-TEST ASSUMPTIONS / FASTING RULES', currentY);
+  drawSectionTitle('3. NOTES AND PRE-TEST ASSUMPTIONS / FASTING RULES', currentY);
   currentY += 1.8;
 
   const notes = [

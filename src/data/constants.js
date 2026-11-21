@@ -96,7 +96,7 @@ export const PARQ_QUESTIONS = [
   { id: 'q3', text: 'Has a doctor ever advised you to avoid exercise?' }
 ];
 
-export const STEP_NAMES = ['Basics', 'Goal', 'Health', 'Lifestyle', 'Safety', 'Slot'];
+export const STEP_NAMES = ['Your Details', 'Day & Slot'];
 
 export const TARGET_AUDIENCE = [
   {

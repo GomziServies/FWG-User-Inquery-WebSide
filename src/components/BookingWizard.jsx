@@ -2,9 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   CONFIG,
   BRANCHES,
-  OPTS,
-  MULTI_SELECT_KEYS,
-  PARQ_QUESTIONS,
   STEP_NAMES,
   getDaysList
 } from '../data/constants';
@@ -18,38 +15,7 @@ export default function BookingWizard() {
   const [form, setForm] = useState({
     name: '',
     phone: '',
-    age: '',
-    city: '',
-    email: '',
-    meds: '',
-    injury: ''
-  });
-
-  const [singleSelect, setSingleSelect] = useState({
-    gender: '',
-    steroid: '',
-    diet: '',
-    activity: '',
-    sleep: '',
-    stress: '',
-    habit: ''
-  });
-
-  const [multiSelect, setMultiSelect] = useState({
-    goals: [],
-    conds: []
-  });
-
-  const [parq, setParq] = useState({
-    q1: '',
-    q2: '',
-    q3: ''
-  });
-
-  const [consent, setConsent] = useState({
-    data: false,
-    blood: false,
-    content: false
+    email: ''
   });
 
   const [branch, setBranch] = useState('');
@@ -152,76 +118,16 @@ export default function BookingWizard() {
     if (errorMessage) setErrorMessage('');
   };
 
-  const handleSingleSelect = (key, val) => {
-    setSingleSelect((prev) => ({ ...prev, [key]: val }));
-    if (errorMessage) setErrorMessage('');
-  };
-
-  const handleMultiSelect = (key, val) => {
-    setMultiSelect((prev) => {
-      let current = [...prev[key]];
-      if (val === 'None') {
-        current = current.includes('None') ? [] : ['None'];
-      } else {
-        current = current.filter((x) => x !== 'None');
-        if (current.includes(val)) {
-          current = current.filter((x) => x !== val);
-        } else {
-          current.push(val);
-        }
-      }
-      return { ...prev, [key]: current };
-    });
-    if (errorMessage) setErrorMessage('');
-  };
-
-  const handleParqSelect = (qId, val) => {
-    setParq((prev) => ({ ...prev, [qId]: val }));
-    if (errorMessage) setErrorMessage('');
-  };
-
-  const handleConsentToggle = (field) => {
-    setConsent((prev) => ({ ...prev, [field]: !prev[field] }));
-    if (errorMessage) setErrorMessage('');
-  };
-
   const validateCurrentStep = () => {
     if (step === 1) {
       if (form.name.trim().length < 2) return 'Please enter your full name.';
-      if (!/^[6-9]\d{9}$/.test(form.phone)) return 'Please enter a valid 10-digit WhatsApp number.';
-      const numAge = parseInt(form.age, 10);
-      if (!(numAge >= 12 && numAge <= 90)) return 'Please enter an age between 12 and 90.';
-      if (form.city.trim().length < 2) return 'Please enter your city or area.';
+      if (!/^[6-9]\d{9}$/.test(form.phone)) return 'Please enter a valid 10-digit mobile number.';
       if (!form.email || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
         return 'Please enter a valid email address.';
       }
-      if (!singleSelect.gender) return 'Please select your gender.';
     }
 
     if (step === 2) {
-      if (!multiSelect.goals.length) return 'Please choose at least one goal.';
-    }
-
-    if (step === 3) {
-      if (!multiSelect.conds.length) return 'Please select your conditions, or tap “None”.';
-    }
-
-    if (step === 4) {
-      if (!singleSelect.diet || !singleSelect.activity || !singleSelect.sleep || !singleSelect.stress) {
-        return 'Please answer diet, activity, sleep and stress.';
-      }
-    }
-
-    if (step === 5) {
-      if (!PARQ_QUESTIONS.every((q) => parq[q.id])) {
-        return 'Please answer all three safety questions.';
-      }
-      if (!consent.data || !consent.blood) {
-        return 'Please accept the two required consents to continue.';
-      }
-    }
-
-    if (step === 6) {
       if (!branch) return 'Please choose your nearest branch.';
       if (dayIndex < 0 || !slot) return 'Please choose a day and a time slot.';
       const selectedDay = daysList[dayIndex];
@@ -243,7 +149,7 @@ export default function BookingWizard() {
     }
     setErrorMessage('');
 
-    if (step === 6) {
+    if (step === 2) {
       handleSubmitBooking();
       return;
     }
@@ -265,27 +171,8 @@ export default function BookingWizard() {
     setForm({
       name: '',
       phone: '',
-      age: '',
-      city: '',
-      email: '',
-      meds: '',
-      injury: ''
+      email: ''
     });
-    setSingleSelect({
-      gender: '',
-      steroid: '',
-      diet: '',
-      activity: '',
-      sleep: '',
-      stress: '',
-      habit: ''
-    });
-    setMultiSelect({
-      goals: [],
-      conds: []
-    });
-    setParq({ q1: '', q2: '', q3: '' });
-    setConsent({ data: false, blood: false, content: false });
     setBranch('');
     setDayIndex(-1);
     setSlot('');
@@ -300,8 +187,6 @@ export default function BookingWizard() {
 
     const selectedBranchObj = BRANCHES.find((b) => b.key === branch) || BRANCHES[0];
     const selectedDayObj = daysList[dayIndex] || daysList[0];
-
-    const hasSafetyFlag = PARQ_QUESTIONS.some((q) => parq[q.id] === 'Yes');
 
     const bookingSubject = `Health Score 100 Free Check - ${selectedBranchObj.name}`;
 
@@ -337,27 +222,7 @@ export default function BookingWizard() {
       submittedAt: new Date().toISOString(),
       name: form.name.trim(),
       phone: form.phone,
-      age: form.age,
-      gender: singleSelect.gender,
-      city: form.city.trim(),
       email: form.email.trim(),
-      goals: multiSelect.goals,
-      conditions: multiSelect.conds,
-      medicines: form.meds.trim(),
-      steroidUse: singleSelect.steroid || 'Never',
-      injury: form.injury.trim() || 'None',
-      diet: singleSelect.diet,
-      activity: singleSelect.activity,
-      sleep: singleSelect.sleep,
-      stress: singleSelect.stress,
-      smokingAlcohol: singleSelect.habit || 'Never',
-      parqChestPain: parq.q1 || 'No',
-      parqDizzy: parq.q2 || 'No',
-      parqDoctorAdvice: parq.q3 || 'No',
-      safetyFlag: hasSafetyFlag ? 'YES – gentle tests only' : 'No',
-      consentData: consent.data ? 'Agreed' : 'No',
-      consentBlood: consent.blood ? 'Agreed' : 'No',
-      consentContent: consent.content ? 'Agreed' : 'Not agreed',
       branch: selectedBranchObj.name,
       branchKey: selectedBranchObj.key,
       branchAddress: selectedBranchObj.addr,
@@ -392,45 +257,19 @@ export default function BookingWizard() {
       console.warn('PDF Upload to S3 failed, continuing with direct inquiry submission:', uploadErr);
     }
 
-    // Step B: Human-readable comprehensive transcript message
+    // Step B: Human-readable transcript message
     const formattedSummaryText = [
-      '=== HEALTH SCORE 100 CLINICAL INTAKE VOUCHER ===',
+      '=== HEALTH SCORE 100 FREE CHECK BOOKING ===',
       `Booking ID: ${generatedId}`,
-      `Candidate: ${form.name.trim()} (${singleSelect.gender}, Age ${form.age})`,
-      `WhatsApp: ${form.phone}`,
-      `City / Area: ${form.city.trim()}`,
+      `Name: ${form.name.trim()}`,
+      `Mobile: ${form.phone}`,
       `Email: ${bookingData.email}`,
       '',
       '--- APPOINTMENT DETAILS ---',
       `Branch: ${selectedBranchObj.name}`,
       `Address: ${selectedBranchObj.addr}`,
       `Date: ${selectedDayObj.label}`,
-      `Slot: ${slot} (45 Minutes)`,
-      '',
-      '--- CLINICAL INTAKE & PROFILE ---',
-      `Goals: ${multiSelect.goals.join(', ') || 'General Fitness'}`,
-      `Conditions: ${multiSelect.conds.join(', ') || 'None'}`,
-      `Medicines/Supplements: ${form.meds.trim() || 'None reported'}`,
-      `Steroid/Hormone Use: ${singleSelect.steroid || 'Never'}`,
-      `Past Surgery/Injury: ${form.injury.trim() || 'None reported'}`,
-      '',
-      '--- LIFESTYLE ASSESSMENT ---',
-      `Diet Type: ${singleSelect.diet || '-'}`,
-      `Physical Activity: ${singleSelect.activity || '-'}`,
-      `Sleep: ${singleSelect.sleep || '-'}`,
-      `Stress Level: ${singleSelect.stress || '-'}`,
-      `Smoking / Alcohol: ${singleSelect.habit || 'Never'}`,
-      '',
-      '--- PAR-Q EXERCISE SAFETY CLEARANCE ---',
-      `Chest Pain During Activity: ${parq.q1 || 'No'}`,
-      `Dizziness / Fainting: ${parq.q2 || 'No'}`,
-      `Doctor Advised Against Exercise: ${parq.q3 || 'No'}`,
-      `Safety Status: ${hasSafetyFlag ? 'ATTENTION NEEDED (Gentle tests only)' : 'CLEARED (Standard tests)'}`,
-      '',
-      '--- LEGAL CONSENTS ---',
-      `Health Data Storage: Agreed`,
-      `Blood Sample Testing: Agreed`,
-      `Anonymous Research: ${consent.content ? 'Agreed' : 'Not agreed'}`
+      `Slot: ${slot} (45 Minutes)`
     ].join('\n');
 
     // Step C: Structured details payload (visitor_id joins the booking to the tracker's own lead)
@@ -502,7 +341,7 @@ export default function BookingWizard() {
       });
     }
 
-    setStep(7);
+    setStep(3);
     const bookEl = document.getElementById('book');
     if (bookEl) {
       bookEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -516,33 +355,6 @@ export default function BookingWizard() {
     } catch (pdfErr) {
       console.warn('Auto PDF download trigger error:', pdfErr);
     }
-  };
-
-  const renderChipGroup = (key) => {
-    const isMulti = MULTI_SELECT_KEYS[key];
-    const options = OPTS[key] || [];
-
-    return (
-      <div className="chips">
-        {options.map((opt) => {
-          const isSelected = isMulti
-            ? multiSelect[key].includes(opt)
-            : singleSelect[key] === opt;
-
-          return (
-            <button
-              type="button"
-              key={opt}
-              className="chip"
-              aria-pressed={isSelected}
-              onClick={() => (isMulti ? handleMultiSelect(key, opt) : handleSingleSelect(key, opt))}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-    );
   };
 
   const renderStepContent = () => {
@@ -570,7 +382,7 @@ export default function BookingWizard() {
               </label>
 
               <label className="field">
-                WhatsApp number *
+                Mobile number *
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -579,30 +391,6 @@ export default function BookingWizard() {
                   placeholder="10-digit mobile number"
                   value={form.phone}
                   onChange={(e) => handleInputChange('phone', e.target.value)}
-                />
-              </label>
-
-              <label className="field">
-                Age *
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="12"
-                  max="90"
-                  placeholder="Years"
-                  value={form.age}
-                  onChange={(e) => handleInputChange('age', e.target.value)}
-                />
-              </label>
-
-              <label className="field">
-                City / area *
-                <input
-                  type="text"
-                  autoComplete="address-level2"
-                  placeholder="e.g. Vesu, Surat"
-                  value={form.city}
-                  onChange={(e) => handleInputChange('city', e.target.value)}
                 />
               </label>
 
@@ -617,173 +405,10 @@ export default function BookingWizard() {
                 />
               </label>
             </div>
-
-            <div className="q">
-              <span>Gender *</span>
-              {renderChipGroup('gender')}
-            </div>
           </>
         );
 
-      case 2:
-        return (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>What would you like to improve?</h3>
-              <span style={{ fontSize: '14px', color: 'var(--muted)' }}>Select all that apply.</span>
-            </div>
-            {renderChipGroup('goals')}
-          </>
-        );
-
-      case 3:
-        return (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>Your health history</h3>
-              <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
-                Everything you share here is confidential.
-              </span>
-            </div>
-
-            <div className="q">
-              <span>Any existing conditions? *</span>
-              {renderChipGroup('conds')}
-            </div>
-
-            <label className="field">
-              Current medicines or supplements (optional)
-              <input
-                type="text"
-                placeholder="e.g. Metformin, Vitamin D, whey protein"
-                value={form.meds}
-                onChange={(e) => handleInputChange('meds', e.target.value)}
-              />
-            </label>
-
-            <div className="q">
-              <span>Do you use steroids or hormones? (confidential)</span>
-              {renderChipGroup('steroid')}
-            </div>
-
-            <label className="field">
-              Surgery or injury in the last 12 months? (optional)
-              <input
-                type="text"
-                placeholder="Leave blank if none"
-                value={form.injury}
-                onChange={(e) => handleInputChange('injury', e.target.value)}
-              />
-            </label>
-          </>
-        );
-
-      case 4:
-        return (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>Your lifestyle</h3>
-              <span style={{ fontSize: '14px', color: 'var(--muted)' }}>Quick taps, no wrong answers.</span>
-            </div>
-
-            <div className="q">
-              <span>Diet type *</span>
-              {renderChipGroup('diet')}
-            </div>
-
-            <div className="q">
-              <span>Daily activity *</span>
-              {renderChipGroup('activity')}
-            </div>
-
-            <div className="q">
-              <span>Sleep per night *</span>
-              {renderChipGroup('sleep')}
-            </div>
-
-            <div className="q">
-              <span>Stress level *</span>
-              {renderChipGroup('stress')}
-            </div>
-
-            <div className="q">
-              <span>Smoking or alcohol</span>
-              {renderChipGroup('habit')}
-            </div>
-          </>
-        );
-
-      case 5: {
-        const hasWarning = PARQ_QUESTIONS.some((q) => parq[q.id] === 'Yes');
-        return (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>Safety check &amp; consent</h3>
-              <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
-                This helps our team choose the right tests for you.
-              </span>
-            </div>
-
-            {PARQ_QUESTIONS.map((q) => (
-              <div className="parq" key={q.id}>
-                <span>{q.text}</span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {['Yes', 'No'].map((opt) => (
-                    <button
-                      type="button"
-                      key={opt}
-                      className="chip"
-                      aria-pressed={parq[q.id] === opt}
-                      onClick={() => handleParqSelect(q.id, opt)}
-                    >
-                      {opt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            {hasWarning && (
-              <div className="warn">
-                Thanks for telling us. You can still book. Our team will skip intense tests and keep your check gentle and safe.
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '4px' }}>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={consent.data}
-                  onChange={() => handleConsentToggle('data')}
-                />
-                <span>
-                  I agree that my health information is stored securely and used only for my health check. *
-                </span>
-              </label>
-
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={consent.blood}
-                  onChange={() => handleConsentToggle('blood')}
-                />
-                <span>I agree to a blood sample being collected by the partner lab. *</span>
-              </label>
-
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={consent.content}
-                  onChange={() => handleConsentToggle('content')}
-                />
-                <span>Optional: my results may be used anonymously for health awareness.</span>
-              </label>
-            </div>
-          </>
-        );
-      }
-
-      case 6: {
+      case 2: {
         const selectedDay = daysList[dayIndex];
         const cacheKey = selectedDay ? `${branch}|${selectedDay.iso}` : '';
         const counts = bookedCounts[cacheKey];
@@ -791,7 +416,7 @@ export default function BookingWizard() {
         return (
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>Choose your branch, day &amp; slot</h3>
+              <h3 style={{ margin: 0, fontSize: '24px' }}>Choose your day, time &amp; slot</h3>
               <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
                 Morning slots only, because the blood test needs fasting. Each visit takes 45 minutes.
               </span>
@@ -917,7 +542,7 @@ export default function BookingWizard() {
     }
   };
 
-  if (step === 7) {
+  if (step === 3) {
     const selectedBranchObj = BRANCHES.find((b) => b.key === branch) || BRANCHES[0];
     const selectedDayObj = daysList[dayIndex] || daysList[0];
     const firstName = form.name.trim().split(' ')[0] || 'there';
@@ -1435,7 +1060,7 @@ export default function BookingWizard() {
     );
   }
 
-  const completionPct = Math.round((step / 6) * 100);
+  const completionPct = Math.round((step / STEP_NAMES.length) * 100);
 
   return (
     <section id="book" className="wrap" style={{ paddingTop: '80px', paddingBottom: '96px' }}>
@@ -1446,7 +1071,7 @@ export default function BookingWizard() {
           </span>
           <h2 style={{ margin: 0, fontSize: '34px', lineHeight: 1.15 }}>Reserve your 45-minute slot.</h2>
           <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--onDark)' }}>
-            Takes about 3 minutes. Your details stay private and are only used for your health check.
+            Takes less than a minute. Your details stay private and are only used for your health check.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '8px' }}>
@@ -1487,7 +1112,7 @@ export default function BookingWizard() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: 'var(--muted)' }}>
               <span>
-                Step {step} of 6 · {STEP_NAMES[step - 1]}
+                Step {step} of {STEP_NAMES.length} · {STEP_NAMES[step - 1]}
               </span>
               <span>{completionPct}%</span>
             </div>
@@ -1524,7 +1149,7 @@ export default function BookingWizard() {
               disabled={sending}
               onClick={handleNext}
             >
-              {sending ? 'Booking…' : step === 6 ? 'Confirm free booking' : 'Continue'}
+              {sending ? 'Booking…' : step === 2 ? 'Confirm free booking' : 'Continue'}
             </button>
           </div>
         </div>
