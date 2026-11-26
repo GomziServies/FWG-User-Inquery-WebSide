@@ -101,7 +101,7 @@ export default function BookingWizard() {
     if (!selectedDay) return;
     const cacheKey = `${branch}|${selectedDay.iso}`;
     const counts = bookedCounts[cacheKey];
-    if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 4)) {
+    if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 5)) {
       setSlot('');
       setErrorMessage(
         `Slot ${slot} is currently fully booked (${CONFIG.SLOT_CAPACITY}/${CONFIG.SLOT_CAPACITY}). Please choose an available time slot.`
@@ -133,7 +133,7 @@ export default function BookingWizard() {
       const selectedDay = daysList[dayIndex];
       const cacheKey = selectedDay ? `${branch}|${selectedDay.iso}` : '';
       const counts = bookedCounts[cacheKey];
-      if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 4)) {
+      if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 5)) {
         return `Selected time slot (${slot}) is fully booked (maximum ${CONFIG.SLOT_CAPACITY} persons). Please choose another slot.`;
       }
     }
@@ -492,7 +492,7 @@ export default function BookingWizard() {
                 <div className="slots">
                   {CONFIG.SLOT_TIMES.map((t) => {
                     const booked = (counts && counts[t]) || 0;
-                    const capacity = CONFIG.SLOT_CAPACITY || 4;
+                    const capacity = CONFIG.SLOT_CAPACITY || 5;
                     const seatsLeft = Math.max(0, capacity - booked);
                     const isFull = booked >= capacity;
 
@@ -522,7 +522,7 @@ export default function BookingWizard() {
                         </div>
                         <small className="slot-availability-text">
                           {isFull
-                            ? '4 / 4 Full'
+                            ? `${capacity} / ${capacity} Full`
                             : seatsLeft === 1
                             ? 'Only 1 seat left'
                             : `${seatsLeft} seats left`}
