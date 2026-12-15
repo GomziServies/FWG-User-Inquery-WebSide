@@ -38,10 +38,13 @@ export default function CookieConsent() {
 
   return (
     <div style={{
-      position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 2147483000,
-      background: 'rgba(11, 18, 16, 0.97)', backdropFilter: 'blur(8px)',
-      borderTop: '2px solid var(--lime, #9BC028)',
-      padding: '0',
+      position: 'fixed', bottom: '16px', left: '16px', right: '16px', zIndex: 2147483000,
+      maxWidth: '1080px', margin: '0 auto',
+      background: 'rgba(255, 255, 255, 0.97)', backdropFilter: 'blur(14px)',
+      border: '1.5px solid rgba(153, 194, 41, 0.6)',
+      borderRadius: '18px',
+      boxShadow: '0 20px 50px -12px rgba(11, 18, 16, 0.18)',
+      padding: '0 20px',
       animation: 'fgCookieSlideUp 0.4s ease-out',
     }}>
       <style>{`
@@ -50,13 +53,13 @@ export default function CookieConsent() {
           to { transform: translateY(0); opacity: 1; }
         }
       `}</style>
-      <div className="wrap" style={{
+      <div style={{
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '16px',
-        padding: '18px 0', maxWidth: '1100px', margin: '0 auto',
+        padding: '16px 0',
       }}>
         <div style={{ flex: '1 1 400px', minWidth: 0 }}>
           <p style={{
-            margin: 0, color: 'var(--onDark, #D9E0DD)', fontSize: '14px', lineHeight: 1.6,
+            margin: 0, color: 'var(--text2, #2B3732)', fontSize: '13.5px', lineHeight: 1.6,
           }}>
             <span style={{ fontSize: '18px', marginRight: '8px', verticalAlign: 'middle' }}>&#x1F36A;</span>
             We use cookies and browser storage to improve your experience and analyse site traffic.
@@ -66,7 +69,7 @@ export default function CookieConsent() {
               href={POLICY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: 'var(--lime, #9BC028)', textDecoration: 'underline', fontWeight: 600 }}
+              style={{ color: 'var(--deep, #4E680A)', textDecoration: 'underline', fontWeight: 700 }}
             >
               Read our Cookie &amp; Data Policy
             </a>
@@ -77,12 +80,12 @@ export default function CookieConsent() {
             type="button"
             onClick={reject}
             style={{
-              padding: '10px 24px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)',
-              background: 'transparent', color: 'var(--onDark, #D9E0DD)', fontSize: '14px', fontWeight: 600,
+              padding: '10px 22px', borderRadius: '999px', border: '1.5px solid var(--line2, #CAD5C7)',
+              background: '#FFFFFF', color: 'var(--ink, #0B1210)', fontSize: '13.5px', fontWeight: 700,
               cursor: 'pointer', transition: 'all 0.2s',
             }}
-            onMouseEnter={(e) => { e.target.style.background = 'rgba(255,255,255,0.1)'; }}
-            onMouseLeave={(e) => { e.target.style.background = 'transparent'; }}
+            onMouseEnter={(e) => { e.target.style.background = '#F6F8F4'; }}
+            onMouseLeave={(e) => { e.target.style.background = '#FFFFFF'; }}
           >
             Reject All
           </button>
@@ -90,10 +93,10 @@ export default function CookieConsent() {
             type="button"
             onClick={accept}
             style={{
-              padding: '10px 24px', borderRadius: '8px', border: 'none',
-              background: 'var(--lime, #9BC028)', color: '#0B1210', fontSize: '14px', fontWeight: 700,
+              padding: '10px 22px', borderRadius: '999px', border: 'none',
+              background: '#99C229', color: '#121C18', fontSize: '13.5px', fontWeight: 700,
               cursor: 'pointer', transition: 'all 0.2s',
-              boxShadow: '0 2px 8px rgba(155, 192, 40, 0.3)',
+              boxShadow: '0 4px 12px rgba(153, 194, 41, 0.35)',
             }}
             onMouseEnter={(e) => { e.target.style.opacity = '0.9'; }}
             onMouseLeave={(e) => { e.target.style.opacity = '1'; }}

@@ -1,178 +1,143 @@
 import React from 'react';
+import HealthCheckIcon from './HealthCheckIcon';
+import { useReveal } from '../hooks/useReveal';
+
+const BLOOD_MARKERS = ['Blood Sugar', 'HbA1c', 'Cholesterol', 'Liver', 'Kidney', 'Thyroid', 'Vitamin D', 'B12'];
+
+const CHECK_ITEMS = [
+  {
+    id: 'blood',
+    step: '01',
+    title: 'Blood test',
+    badge: '35 pts',
+    desc: 'Blood Sugar, HbA1c, cholesterol, liver, kidney, thyroid, Vitamin D, B12 and more, by a certified partner lab.',
+  },
+  {
+    id: 'body',
+    step: '02',
+    title: 'Body composition scan',
+    badge: '15 pts',
+    desc: 'Body fat %, muscle mass, visceral fat, body water and metabolic rate (BMR).',
+  },
+  {
+    id: 'vitals',
+    step: '03',
+    title: 'Vitals',
+    badge: '10 pts',
+    desc: 'Blood pressure, resting heart rate and blood oxygen (SpO2).',
+  },
+  {
+    id: 'strength',
+    step: '04',
+    title: 'Strength test',
+    badge: '10 pts',
+    desc: 'Grip strength, push-ups, plank and leg strength, matched to your age.',
+  },
+  {
+    id: 'stamina',
+    step: '05',
+    title: 'Stamina & VO2 max',
+    badge: '10 pts',
+    desc: 'Step test with heart-rate recovery to estimate your cardio fitness.',
+  },
+  {
+    id: 'posture',
+    step: '06',
+    title: 'Posture & mobility',
+    badge: '10 pts',
+    desc: 'Posture analysis, flexibility and joint mobility to spot pain risks early.',
+  },
+  {
+    id: 'balance',
+    step: '07',
+    title: 'Balance & lungs',
+    desc: 'Single-leg balance and peak-flow lung capacity test.',
+  },
+  {
+    id: 'counselling',
+    step: '08',
+    title: 'Expert counselling',
+    badge: 'Included free',
+    desc: 'A one-to-one session to explain your report, plus 3 action steps you can start the same day.',
+  }
+];
 
 export default function WhatsIncluded() {
+  const [ref, visible] = useReveal();
+
   return (
-    <section id="included" className="wrap block">
-      <div className="sec-head">
-        <span className="eyebrow">WHAT’S INCLUDED</span>
-        <h2>A full-body check, not just a weighing scale.</h2>
-        <p>
-          Looking fit and being healthy are two different things. We measure what’s happening inside, so you know exactly where you stand.
-        </p>
-      </div>
-
-      <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 2.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
-            </svg>
-          </div>
-          <h3>Blood test</h3>
-          <p>Sugar, HbA1c, cholesterol, liver, kidney, thyroid, Vitamin D, B12 and more, by a certified partner lab.</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="5" r="2.5" />
-              <path d="M12 8v6M8 22l4-8 4 8M6 11h12" />
-            </svg>
-          </div>
-          <h3>Body composition scan</h3>
-          <p>Body fat %, muscle mass, visceral fat, body water and metabolic rate (BMR).</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z" />
-            </svg>
-          </div>
-          <h3>Vitals</h3>
-          <p>Blood pressure, resting heart rate and blood oxygen (SpO2).</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" />
-            </svg>
-          </div>
-          <h3>Strength test</h3>
-          <p>Grip strength, push-ups, plank and leg strength, matched to your age.</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 12h4l2-5 4 10 2-5h6" />
-            </svg>
-          </div>
-          <h3>Stamina &amp; VO2 max</h3>
-          <p>Step test with heart-rate recovery to estimate your cardio fitness.</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3v18M8 7h8M7 12h10M9 17h6" />
-            </svg>
-          </div>
-          <h3>Posture &amp; mobility</h3>
-          <p>Posture analysis, flexibility and joint mobility to spot pain risks early.</p>
-        </div>
-
-        <div className="card">
-          <div className="ico">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5B7A0E"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M8 3c-3 3-3 7 0 10M16 3c3 3 3 7 0 10M12 13v8M9 21h6" />
-            </svg>
-          </div>
-          <h3>Balance &amp; lungs</h3>
-          <p>Single-leg balance and peak-flow lung capacity test.</p>
-        </div>
-
-        <div className="card" style={{ background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff' }}>
-          <div className="ico" style={{ background: 'var(--dark2)' }}>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#9BC028"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          </div>
-          <h3 style={{ color: '#fff' }}>Expert counselling</h3>
-          <p style={{ color: 'var(--onDark)' }}>
-            A one-to-one session to explain your report, plus 3 action steps you can start the same day.
+    <section id="included" className="sec-light">
+      <div
+        ref={ref}
+        className={`wrap reveal${visible ? ' is-in' : ''}`}
+        style={{ display: 'flex', flexDirection: 'column', gap: '34px' }}
+      >
+        <div className="sec-head">
+          <span className="eyebrow">WHAT’S INCLUDED</span>
+          <h2>A full-body check, not just a weighing scale.</h2>
+          <p>
+            Looking fit and being healthy are two different things. We measure what’s happening inside, so you know exactly where you stand.
           </p>
+        </div>
+
+        {/* Magazine Editorial Feature Banner */}
+        <div className="magazine-feature">
+          <div className="magazine-feature-media">
+            <img
+              src="/images/doctor-consultation.webp"
+              alt="Specialist reviewing a client's health report during a one-to-one consultation"
+              className="magazine-feature-img magazine-consultation-img"
+              width="1200"
+              height="676"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span className="eyebrow">Lab + 1-on-1 Review</span>
+              <span className="mini-tag" style={{ background: '#FFFFFF' }}>Results in 24–48 hours</span>
+            </div>
+            <h3 style={{ margin: 0, fontSize: '24px', lineHeight: 1.2 }}>
+              Blood biomarkers + personal expert walkthrough
+            </h3>
+            <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--muted)' }}>
+              Your certified lab blood panel is combined with your on-site physical stations and explained clearly in a dedicated 1-on-1 counselling session.
+            </p>
+            <div className="tag-row">
+              {BLOOD_MARKERS.map((m) => (
+                <span className="mini-tag" style={{ background: '#FFFFFF' }} key={m}>
+                  {m}
+                </span>
+              ))}
+            </div>
+            <div style={{ paddingTop: '4px' }}>
+              <a className="btn btn-primary" href="#book">
+                Book your check →
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Health check details */}
+        <div className="included-bento-grid">
+          {CHECK_ITEMS.map((item) => (
+            <article className="included-bento-card health-check-detail" id={`check-${item.id}`} key={item.id}>
+              <div className="included-bento-media" aria-hidden="true">
+                <HealthCheckIcon type={item.id} />
+              </div>
+
+              <div className="included-bento-body">
+                <div className="included-bento-meta">
+                  {item.badge && <span className="included-bento-badge">{item.badge}</span>}
+                  <span className="included-bento-step">{item.step}</span>
+                </div>
+
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

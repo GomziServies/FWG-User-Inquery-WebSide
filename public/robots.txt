@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://healthcheckup.fggroup.in/sitemap.xml

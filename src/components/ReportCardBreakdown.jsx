@@ -1,21 +1,23 @@
 import React from 'react';
 import { SCORE_BREAKDOWN } from '../data/constants';
+import { useReveal } from '../hooks/useReveal';
 
 export default function ReportCardBreakdown() {
+  const [ref, visible] = useReveal();
+
   return (
-    <section id="report" className="white-band">
+    <section id="report" className="sec-light">
       <div
-        className="wrap"
+        ref={ref}
+        className={`wrap reveal${visible ? ' is-in' : ''}`}
         style={{
-          paddingTop: '96px',
-          paddingBottom: '96px',
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '56px',
+          gap: '44px',
           alignItems: 'flex-start'
         }}
       >
-        <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div className="sec-head">
             <span className="eyebrow">YOUR HEALTH REPORT CARD</span>
             <h2>One number that tells you where you stand.</h2>
@@ -24,74 +26,64 @@ export default function ReportCardBreakdown() {
             </p>
           </div>
 
-          <div className="part">
-            <span className="k disp" style={{ background: 'var(--ink)', color: '#fff' }}>
-              A
-            </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <b>Fitness Card · on the spot</b>
-              <span style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                Body scan, strength, stamina, posture, balance and vitals. Score out of 50, handed to you before you leave.
-              </span>
-            </div>
-          </div>
+          <article className="report-delivery-stage">
+            <span className="report-delivery-time">During your visit</span>
+            <h3>Your Fitness Card</h3>
+            <p>
+              Body scan, strength, stamina, posture, balance and vitals. Get your fitness score out of 50 before you leave.
+            </p>
+          </article>
 
-          <div className="part">
-            <span className="k disp" style={{ background: 'var(--lime)', color: 'var(--ink)' }}>
-              B
-            </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <b>Full Health Report · in 24–48 hours</b>
-              <span style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                Blood results added for your final Health Score out of 100, explained in a free counselling session.
-              </span>
-            </div>
-          </div>
+          <article className="report-delivery-stage">
+            <span className="report-delivery-time">Within 24–48 hours</span>
+            <h3>Your Full Health Report</h3>
+            <p>
+              Your blood-test results are added for your final Health Score out of 100, explained in a free counselling session.
+            </p>
+          </article>
         </div>
 
-        <div
-          style={{
-            flex: '1 1 440px',
-            minWidth: 0,
-            background: 'var(--bg)',
-            border: '1px solid var(--line)',
-            borderRadius: '24px',
-            padding: '32px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '18px'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <h3 style={{ margin: 0, fontSize: '20px' }}>How your 100 points are built</h3>
-            <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Points</span>
+        <div className="breakdown-panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--ink)' }}>How your 100 points are built</h3>
+            <span className="mini-tag" style={{ background: '#FFFFFF' }}>
+              100 pts
+            </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {SCORE_BREAKDOWN.map((item, idx) => (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }} key={idx}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
-                  <span style={{ fontWeight: 500 }}>{item.name}</span>
-                  <b>{item.points}</b>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+            {SCORE_BREAKDOWN.map((item, idx) => {
+              const pct = Math.round((item.points / 35) * 100);
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }} key={idx}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '14px' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--text2)' }}>{item.name}</span>
+                    <b className="disp" style={{ fontSize: '14px', color: 'var(--deep)' }}>{item.points} pts</b>
+                  </div>
+                  <div className="bar-light">
+                    <i
+                      style={{
+                        width: visible ? `${pct}%` : '0%',
+                        transition: `width 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 70}ms`
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="bar">
-                  <i style={{ width: `${Math.round((item.points / 35) * 100)}%` }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', paddingTop: '8px', fontSize: '13px', color: 'var(--text2)' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <i style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#15803D' }} />
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', paddingTop: '6px' }}>
+            <span className="legend-pill">
+              <i style={{ background: '#16A34A' }} />
               Good
             </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <i style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#D97706' }} />
+            <span className="legend-pill">
+              <i style={{ background: '#D97706' }} />
               Needs attention
             </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <i style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#991B1B' }} />
+            <span className="legend-pill">
+              <i style={{ background: '#DC2626' }} />
               Action needed
             </span>
           </div>

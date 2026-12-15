@@ -1,12 +1,19 @@
 export const CONFIG = {
   API_URL: import.meta.env.VITE_API_URL || 'http://localhost:80',
   SUBMIT_URL: import.meta.env.VITE_SUBMIT_URL || '',
-  SLOT_CAPACITY: 5,
+  VIDEO_URL: import.meta.env.VITE_VIDEO_URL || '',
+  SLOT_CAPACITY: 10,
   SLOT_TIMES: ['6:30 AM - 7:30 AM'],
   DAYS_AHEAD: 10,
   CLOSED_WEEKDAYS: [],
   ADMIN_WHATSAPP: '918866842520'
 };
+
+export const HEALTH_SCORE_PACKAGES = [
+  { people: 1, amount: 999, label: 'Single', description: '1 Person' },
+  { people: 2, amount: 1499, label: 'Couple', description: '2 People', popular: true },
+  { people: 4, amount: 2799, label: 'Family', description: 'For 4 people' }
+];
 
 export const BRANCHES = [
   {
@@ -59,7 +66,7 @@ export const OPTS = {
     'Fat loss',
     'Muscle gain',
     'Better stamina',
-    'Manage sugar / BP',
+    'Manage blood sugar / BP',
     'PCOS or thyroid',
     'General health check',
     'Bodybuilding / prep',
@@ -96,7 +103,7 @@ export const PARQ_QUESTIONS = [
   { id: 'q3', text: 'Has a doctor ever advised you to avoid exercise?' }
 ];
 
-export const STEP_NAMES = ['Your Details', 'Day & Slot'];
+export const STEP_NAMES = ['People & Package', 'Day & Slot'];
 
 export const TARGET_AUDIENCE = [
   {
@@ -108,7 +115,7 @@ export const TARGET_AUDIENCE = [
     desc: 'PCOS, thyroid, hair fall, fatigue or low haemoglobin.'
   },
   {
-    title: 'Sugar, BP & cholesterol',
+    title: 'Blood Sugar, BP & cholesterol',
     desc: 'Diabetic, pre-diabetic or with a family history of heart issues.'
   },
   {
@@ -127,11 +134,15 @@ export const TARGET_AUDIENCE = [
 
 export const FAQS = [
   {
-    q: 'Is it really free?',
-    a: 'Yes. The full check, blood test and counselling session are free during the campaign. There are no hidden charges.'
+    q: 'Can I enquire before booking a test?',
+    a: 'Yes. Call 88668 42520 or chat with our team on WhatsApp to ask about blood tests, packages and branch appointments. Payment is only required when you confirm an appointment.'
   },
   {
-    q: 'Will I be forced to buy anything?',
+    q: 'How much does it cost?',
+    a: 'Packages are ₹999 for 1 person, ₹1,499 for 2 people and ₹2,799 for 4 people. Payment is required to confirm the appointment.'
+  },
+  {
+    q: 'Is there any pressure to buy a program?',
     a: 'No. Your report is yours to keep. If you want help improving your score, our team can explain the options, and the choice is completely yours.'
   },
   {
@@ -140,7 +151,7 @@ export const FAQS = [
   },
   {
     q: 'Which lab runs the blood test?',
-    a: 'Samples are collected and processed by our certified partner lab, [PARTNER LAB NAME].'
+    a: 'Blood samples are collected and processed by our certified diagnostic partner lab.'
   },
   {
     q: 'When will I get my full report?',
@@ -174,5 +185,5 @@ export function getDaysList(daysAhead = CONFIG.DAYS_AHEAD, closedDays = CONFIG.C
 }
 
 export function getGoogleMapsUrl(address) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Fitness With Gomzi ' + address)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Fitness with Gomzi ' + address)}`;
 }

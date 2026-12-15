@@ -1,0 +1,408 @@
+.hero.health-landing-hero {
+  max-width: 1180px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+  grid-template-areas: 'heading visual' 'details visual';
+  gap: 22px 56px;
+  align-items: start;
+  padding: 44px 24px 24px;
+}
+
+.health-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.health-hero-heading { grid-area: heading; }
+.health-hero-details { grid-area: details; }
+.hero.health-landing-hero .health-hero-preview { grid-area: visual; }
+
+.hero.health-landing-hero h1 {
+  font-size: clamp(38px, 4.5vw, 58px);
+  line-height: 1.1;
+  max-width: 610px;
+}
+
+.health-hero-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.health-hero-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+}
+
+.health-hero-price > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.health-hero-price small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.health-hero-price strong {
+  font-family: 'Sora', sans-serif;
+  color: var(--deep);
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.health-hero-price > span {
+  padding-left: 20px;
+  border-left: 1px solid var(--line2);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.health-hero-tests {
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--line);
+}
+
+.health-hero-tests h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.health-hero-tests ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.health-hero-tests li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text2);
+}
+
+.health-hero-tests li > span {
+  color: var(--deep);
+  font-weight: 700;
+}
+
+.health-hero-tests > a {
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.health-hero-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.health-hero-benefits > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.health-hero-benefits i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--deep);
+  background: #E8F1CF;
+  font-style: normal;
+}
+
+.health-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.health-hero-book {
+  font-size: 15px;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.health-hero-location {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hero.health-landing-hero .health-hero-preview {
+  align-self: center;
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  margin: 0;
+}
+
+.hero.health-landing-hero .health-blood-package-preview {
+  padding-bottom: 0;
+}
+
+.health-blood-package-preview .health-package-graphic {
+  aspect-ratio: auto;
+}
+
+.health-blood-package-preview .health-package-graphic img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.health-packages {
+  padding: 72px 0;
+  background: #FFFFFF;
+}
+
+.health-packages .sec-head {
+  margin-bottom: 36px;
+  max-width: 720px;
+}
+
+.health-package-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.health-package-card {
+  color: var(--ink);
+  text-decoration: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line2);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.health-package-card.is-popular {
+  border: 2px solid var(--volt);
+  background: linear-gradient(160deg, #F8FCEC 0%, #FFFFFF 65%);
+}
+
+.health-package-popular {
+  position: absolute;
+  top: -14px;
+  left: 24px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--volt);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.health-package-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.health-package-people {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: var(--deep);
+  background: var(--bg-tint);
+  font: 700 16px 'Sora', sans-serif;
+}
+
+.health-package-top h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.health-package-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.health-package-price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 24px;
+}
+
+.health-package-price strong {
+  color: var(--ink);
+  font: 800 38px 'Sora', sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.health-package-price > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.health-package-saving {
+  margin: 12px 0 0;
+  min-height: 36px;
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.health-package-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0 26px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.health-package-card li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.health-package-card li > span {
+  color: var(--deep);
+  font-weight: 700;
+}
+
+.health-package-card > .btn {
+  margin-top: auto;
+}
+
+.health-package-note {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (max-width: 1060px) {
+  .top .nav-links,
+  .top .acts > .btn-ghost {
+    display: none;
+  }
+
+  .top .nav-menu-btn {
+    display: inline-flex;
+  }
+
+  .top .mobile-drawer.is-open {
+    display: flex;
+  }
+}
+
+@media (max-width: 980px) {
+  .hero.health-landing-hero {
+    gap: 22px 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  }
+
+  .health-landing-hero .badge-live {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    padding: 8px 12px;
+  }
+
+  .health-package-grid {
+    gap: 16px;
+  }
+
+  .health-package-card {
+    padding: 26px 18px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero.health-landing-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'heading' 'visual' 'details';
+    max-width: 620px;
+    padding-top: 28px;
+    padding-bottom: 20px;
+    gap: 28px;
+  }
+
+  .health-hero-copy {
+    gap: 20px;
+  }
+
+  .hero.health-landing-hero h1 {
+    font-size: clamp(36px, 9.2vw, 52px);
+  }
+
+  .health-hero-intro {
+    font-size: 16px;
+  }
+
+  .health-hero-price strong {
+    font-size: 42px;
+  }
+
+  .health-hero-price > span {
+    padding-left: 12px;
+    font-size: 12px;
+  }
+
+  .health-hero-actions {
+    gap: 16px;
+  }
+
+  .health-hero-actions > .btn {
+    padding: 0 22px;
+    font-size: 14px;
+  }
+
+  .health-package-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .health-packages {
+    padding: 52px 0;
+  }
+
+  .health-package-saving {
+    min-height: 0;
+  }
+}

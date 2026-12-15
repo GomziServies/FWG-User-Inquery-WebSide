@@ -1,16 +1,26 @@
 import React from 'react';
 
 /**
- * Shown above the booking wizard's confirm button. Sending the form is the visitor's agreement: the
- * visitor tracker (fg-api /public/v1/visitor/tracker.js) starts sharing their details and visit activity
- * with the CRM only when the booking is submitted.
+ * Unbundled consent notice for the booking flow: booking submission only processes the appointment,
+ * while CRM/site-activity tracking uses a separate optional, initially unticked checkbox.
  */
-export default function SubmitNotice() {
+export default function SubmitNotice({ crmConsent = false, onCrmConsentChange, disabled = false }) {
   return (
-    <p style={{ margin: 0, fontSize: '12.5px', lineHeight: 1.55, color: 'var(--muted)' }}>
-      By sending this booking you agree that Fitness With Gomzi saves your details and your activity on
-      this site (pages viewed, how you found us) so our team can follow up. You can stop this anytime with
-      &ldquo;Stop tracking on this device&rdquo; in the footer.
-    </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <label className="booking-crm-consent">
+        <input
+          type="checkbox"
+          checked={Boolean(crmConsent)}
+          disabled={disabled}
+          onChange={(event) => onCrmConsentChange && onCrmConsentChange(event.target.checked)}
+        />
+        <span>
+          Optional: allow Fitness with Gomzi to save my site activity (pages viewed and referral source) in CRM for personalised follow-up. Your booking works normally without ticking this box.{' '}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">
+            Privacy Policy
+          </a>
+        </span>
+      </label>
+    </div>
   );
 }

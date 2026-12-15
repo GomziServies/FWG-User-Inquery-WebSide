@@ -1,7 +1,7 @@
 import React from 'react';
 
 export default function WhatsAppFloat() {
-  const message = encodeURIComponent('Hi, I want to book my free Health Score check.');
+  const message = encodeURIComponent('Hi, I want to book a Health Score check.');
 
   return (
     <a

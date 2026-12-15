@@ -3,20 +3,30 @@ import {
   CONFIG,
   BRANCHES,
   STEP_NAMES,
+  HEALTH_SCORE_PACKAGES,
   getDaysList
 } from '../data/constants';
-import { getHealthScorePDFBlob, downloadHealthScorePDF } from '../utils/pdfGenerator';
+import { getHealthScorePDFBlob } from '../utils/pdfGenerator';
+import { downloadPaymentReceiptPDF } from '../utils/paymentReceipt';
 import SubmitNotice from './SubmitNotice';
+import BookingParticipants, { BookingParticipantSummary } from './BookingParticipants';
+import {
+  createParticipantDrafts,
+  getBookingParticipants,
+  getParticipantFieldErrors,
+  validateBookingParticipants,
+  formatParticipantSummary,
+  hasPackageCapacity
+} from '../utils/bookingParticipants';
 
-export default function BookingWizard() {
+export default function BookingWizard({ packagePeople, setPackagePeople, participantDrafts, setParticipantDrafts }) {
   const daysList = React.useMemo(() => getDaysList(), []);
+  const participants = getBookingParticipants(participantDrafts, packagePeople);
+  const form = participants[0];
+  const selectedPackage = HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople);
 
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    email: ''
-  });
+  const [payment, setPayment] = useState(null);
 
   const [branch, setBranch] = useState('');
   const [dayIndex, setDayIndex] = useState(-1);
@@ -27,7 +37,14 @@ export default function BookingWizard() {
   const [submittedData, setSubmittedData] = useState(null);
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showStep1Errors, setShowStep1Errors] = useState(false);
+  const [crmConsent, setCrmConsent] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const step1FieldErrors = React.useMemo(
+    () => (showStep1Errors ? getParticipantFieldErrors(participantDrafts, packagePeople) : []),
+    [showStep1Errors, participantDrafts, packagePeople]
+  );
 
   const handleCopyId = (idText) => {
     if (!idText) return;
@@ -46,7 +63,7 @@ export default function BookingWizard() {
     const controller = new AbortController();
     const endpoint = `${CONFIG.API_URL}/public/v1/contact-inquiry/slots?branch=${encodeURIComponent(
       branchKey
-    )}&date=${encodeURIComponent(dateIso)}`;
+    )}&date=${encodeURIComponent(dateIso)}&bookingType=health-score`;
 
     fetch(endpoint, { signal: controller.signal })
       .then((res) => res.json())
@@ -101,30 +118,28 @@ export default function BookingWizard() {
     if (!selectedDay) return;
     const cacheKey = `${branch}|${selectedDay.iso}`;
     const counts = bookedCounts[cacheKey];
-    if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 5)) {
+    if (counts && !hasPackageCapacity(counts[slot] || 0, CONFIG.SLOT_CAPACITY, packagePeople)) {
       setSlot('');
       setErrorMessage(
-        `Slot ${slot} is currently fully booked (${CONFIG.SLOT_CAPACITY}/${CONFIG.SLOT_CAPACITY}). Please choose an available time slot.`
+        `Slot ${slot} does not have enough places for ${packagePeople} ${packagePeople === 1 ? 'person' : 'people'}. Please choose another time slot.`
       );
     }
-  }, [bookedCounts, branch, dayIndex, daysList, slot]);
+  }, [bookedCounts, branch, dayIndex, daysList, slot, packagePeople]);
 
-  const handleInputChange = (field, value) => {
+  const handleParticipantChange = (index, field, value) => {
     let cleanVal = value;
     if (field === 'phone') {
       cleanVal = cleanVal.replace(/\D/g, '').slice(-10);
     }
-    setForm((prev) => ({ ...prev, [field]: cleanVal }));
+    setParticipantDrafts((previous) => previous.map((person, personIndex) => (
+      personIndex === index ? { ...person, [field]: cleanVal } : person
+    )));
     if (errorMessage) setErrorMessage('');
   };
 
   const validateCurrentStep = () => {
     if (step === 1) {
-      if (form.name.trim().length < 2) return 'Please enter your full name.';
-      if (!/^[6-9]\d{9}$/.test(form.phone)) return 'Please enter a valid 10-digit mobile number.';
-      if (!form.email || !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-        return 'Please enter a valid email address.';
-      }
+      return validateBookingParticipants(participantDrafts, packagePeople);
     }
 
     if (step === 2) {
@@ -133,8 +148,8 @@ export default function BookingWizard() {
       const selectedDay = daysList[dayIndex];
       const cacheKey = selectedDay ? `${branch}|${selectedDay.iso}` : '';
       const counts = bookedCounts[cacheKey];
-      if (counts && counts[slot] >= (CONFIG.SLOT_CAPACITY || 5)) {
-        return `Selected time slot (${slot}) is fully booked (maximum ${CONFIG.SLOT_CAPACITY} persons). Please choose another slot.`;
+      if (counts && !hasPackageCapacity(counts[slot] || 0, CONFIG.SLOT_CAPACITY, packagePeople)) {
+        return `Selected time slot (${slot}) does not have enough places for ${packagePeople} ${packagePeople === 1 ? 'person' : 'people'}. Please choose another slot.`;
       }
     }
 
@@ -142,15 +157,29 @@ export default function BookingWizard() {
   };
 
   const handleNext = () => {
+    if (step === 1) {
+      setShowStep1Errors(true);
+    }
     const error = validateCurrentStep();
     if (error) {
-      setErrorMessage(error);
+      if (step === 1) {
+        const allErrs = getParticipantFieldErrors(participantDrafts, packagePeople);
+        const invalidCount = allErrs.reduce((sum, item) => sum + (item.name ? 1 : 0) + (item.phone ? 1 : 0) + (item.email ? 1 : 0), 0);
+        setErrorMessage(
+          invalidCount > 1
+            ? `Please fix the ${invalidCount} highlighted fields above to continue.`
+            : error
+        );
+      } else {
+        setErrorMessage(error);
+      }
       return;
     }
     setErrorMessage('');
+    setShowStep1Errors(false);
 
     if (step === 2) {
-      handleSubmitBooking();
+      startPayment();
       return;
     }
 
@@ -168,33 +197,97 @@ export default function BookingWizard() {
 
   const handleReset = () => {
     setStep(1);
-    setForm({
-      name: '',
-      phone: '',
-      email: ''
-    });
+    setParticipantDrafts(createParticipantDrafts());
     setBranch('');
     setDayIndex(-1);
     setSlot('');
+    setPackagePeople(1);
+    setPayment(null);
     setBookingId('');
+    setSubmittedData(null);
     setSending(false);
     setErrorMessage('');
+    setShowStep1Errors(false);
+    setCrmConsent(false);
   };
 
-  const handleSubmitBooking = async () => {
-    const generatedId = 'HS-' + Date.now().toString(36).toUpperCase().slice(-6);
+  const startPayment = async () => {
+    const participantError = validateBookingParticipants(participantDrafts, packagePeople);
+    if (participantError) {
+      setErrorMessage(participantError);
+      setStep(1);
+      return;
+    }
+    setSending(true);
+    setErrorMessage('');
+    try {
+      const orderRes = await fetch(`${CONFIG.API_URL}/public/v1/health-score-booking/create-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ people: packagePeople })
+      });
+      const orderJson = await orderRes.json().catch(() => ({}));
+      const order = orderJson?.data;
+      if (!orderRes.ok || !order?.razorpay?.order_id) throw new Error(orderJson?.message || 'Could not start payment.');
+      if (!/^FG-HFC\d{4,}$/.test(order.booking_ref || '')) throw new Error('Could not create your booking reference. Please try again.');
+
+      await new Promise((resolve, reject) => {
+        const openCheckout = () => {
+          if (!window.Razorpay) return reject(new Error('Payment checkout could not load. Please try again.'));
+          const checkout = new window.Razorpay({
+            key: order.razorpay.key,
+            amount: order.razorpay.amount,
+            currency: order.razorpay.currency || 'INR',
+            name: 'Fitness with Gomzi',
+            description: `Health Score 100 check - ${packagePeople} ${packagePeople === 1 ? 'person' : 'people'}`,
+            order_id: order.razorpay.order_id,
+            prefill: { name: form.name, email: form.email, contact: form.phone },
+            theme: { color: '#99C229' },
+            handler: async (result) => {
+              try {
+                const verifyRes = await fetch(`${CONFIG.API_URL}/public/v1/health-score-booking/verify-payment`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(result)
+                });
+                const verifyJson = await verifyRes.json().catch(() => ({}));
+                if (!verifyRes.ok || !verifyJson?.data?.paid) throw new Error(verifyJson?.message || 'Payment verification failed.');
+                setPayment({ ...result, booking_ref: order.booking_ref, amount: order.amount, people: packagePeople });
+                await handleSubmitBooking({ ...result, booking_ref: order.booking_ref, amount: order.amount, people: packagePeople });
+                resolve();
+              } catch (error) { reject(error); }
+            },
+            modal: { ondismiss: () => reject(new Error('Payment was cancelled.')) }
+          });
+          checkout.open();
+        };
+        if (window.Razorpay) openCheckout();
+        else {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = openCheckout;
+          script.onerror = () => reject(new Error('Payment checkout could not load.'));
+          document.body.appendChild(script);
+        }
+      });
+    } catch (error) {
+      setSending(false);
+      setErrorMessage(error.message || 'Payment could not be completed.');
+    }
+  };
+
+  const handleSubmitBooking = async (paymentResult) => {
+    const generatedId = paymentResult.booking_ref;
     setBookingId(generatedId);
 
     const selectedBranchObj = BRANCHES.find((b) => b.key === branch) || BRANCHES[0];
     const selectedDayObj = daysList[dayIndex] || daysList[0];
 
-    const bookingSubject = `Health Score 100 Free Check - ${selectedBranchObj.name}`;
+    const bookingSubject = `Health Score 100 Paid Check - ${selectedBranchObj.name}`;
 
-    // Sending the booking is the visitor's agreement (the notice above the confirm button says so). Hand
-    // the typed details to the visitor tracker first: it sends them with the visit activity, so the CRM
-    // lead (platform 'website_visitor') exists before this booking joins it. Capped at 2.5s so a slow
-    // tracker never delays the booking itself.
-    if (typeof window !== 'undefined' && window.fgTracker && window.fgTracker.consentOnSubmit) {
+    // Only share optional site-visit activity with CRM if the user explicitly ticked the optional
+    // checkbox or previously consented; booking submission always works without tracking consent.
+    if (crmConsent && typeof window !== 'undefined' && window.fgTracker && window.fgTracker.consentOnSubmit) {
       try {
         await Promise.race([
           window.fgTracker.consentOnSubmit(
@@ -210,12 +303,12 @@ export default function BookingWizard() {
       } catch {}
     }
 
-    // Tie this booking to the visitor tracker's id so the CRM joins it to the same lead
-    // (the "website_visitor" lead) instead of creating a duplicate.
     const visitorId =
-      (typeof window !== 'undefined' && window.fgTracker && window.fgTracker.visitorId) ||
-      (typeof window !== 'undefined' && window.localStorage && (() => { try { return localStorage.getItem('fg_vid'); } catch { return null; } })()) ||
-      null;
+      crmConsent && typeof window !== 'undefined'
+        ? (window.fgTracker && window.fgTracker.visitorId) ||
+          (window.localStorage && (() => { try { return localStorage.getItem('fg_vid'); } catch { return null; } })()) ||
+          null
+        : null;
 
     const bookingData = {
       bookingId: generatedId,
@@ -223,12 +316,18 @@ export default function BookingWizard() {
       name: form.name.trim(),
       phone: form.phone,
       email: form.email.trim(),
+      participants,
       branch: selectedBranchObj.name,
       branchKey: selectedBranchObj.key,
       branchAddress: selectedBranchObj.addr,
       date: selectedDayObj.iso,
       dateLabel: selectedDayObj.label,
-      slot
+      slot,
+      packagePeople,
+      bookingType: 'health-score',
+      packageLabel: selectedPackage.label,
+      packageAmount: HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople)?.amount || 0,
+      payment: paymentResult || payment || null
     };
 
     setSubmittedData(bookingData);
@@ -259,17 +358,23 @@ export default function BookingWizard() {
 
     // Step B: Human-readable transcript message
     const formattedSummaryText = [
-      '=== HEALTH SCORE 100 FREE CHECK BOOKING ===',
+      '=== HEALTH SCORE 100 PAID CHECK BOOKING ===',
       `Booking ID: ${generatedId}`,
       `Name: ${form.name.trim()}`,
       `Mobile: ${form.phone}`,
       `Email: ${bookingData.email}`,
+      '',
+      '--- PEOPLE INCLUDED ---',
+      formatParticipantSummary(bookingData.participants),
       '',
       '--- APPOINTMENT DETAILS ---',
       `Branch: ${selectedBranchObj.name}`,
       `Address: ${selectedBranchObj.addr}`,
       `Date: ${selectedDayObj.label}`,
       `Slot: ${slot} (45 Minutes)`
+      ,`Package: ${packagePeople} ${packagePeople === 1 ? 'Person' : 'People'}`,
+      `Amount Paid: ₹${bookingData.packageAmount}`,
+      `Payment ID: ${paymentResult?.razorpay_payment_id || payment?.razorpay_payment_id || 'Verified'}`
     ].join('\n');
 
     // Step C: Structured details payload (visitor_id joins the booking to the tracker's own lead)
@@ -347,14 +452,14 @@ export default function BookingWizard() {
       bookEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // Automatically trigger instant download of the Health Score 100 Clinical PDF slip
-    try {
-      setTimeout(() => {
-        downloadHealthScorePDF(bookingData);
-      }, 350);
-    } catch (pdfErr) {
-      console.warn('Auto PDF download trigger error:', pdfErr);
-    }
+    // Download the receipt for the verified payment after booking is complete.
+    setTimeout(() => {
+      try {
+        downloadPaymentReceiptPDF(bookingData);
+      } catch (pdfErr) {
+        console.warn('Automatic payment receipt download failed:', pdfErr);
+      }
+    }, 350);
   };
 
   const renderStepContent = () => {
@@ -363,48 +468,79 @@ export default function BookingWizard() {
         return (
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '24px' }}>Your basic details</h3>
+              <h3 style={{ margin: 0, fontSize: '24px' }}>Choose your package</h3>
               <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
-                We’ll send your booking confirmation on WhatsApp.
+                Select Single, Couple or Family, then enter each person’s details.
               </span>
             </div>
 
-            <div className="fgrid">
-              <label className="field">
-                Full name *
-                <input
-                  type="text"
-                  autoComplete="name"
-                  placeholder="e.g. Rahul Patel"
-                  value={form.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                />
-              </label>
+            <div className="q" style={{ marginTop: '4px' }}>
+              <span>Choose your package *</span>
+              <div className="pkg-grid" role="group" aria-label="Choose your package">
+                {(() => {
+                  const basePerPerson = HEALTH_SCORE_PACKAGES.find((p) => p.people === 1)?.amount || 0;
+                  return HEALTH_SCORE_PACKAGES.map((item) => {
+                    const isSelected = packagePeople === item.people;
+                    const savings =
+                      basePerPerson > 0 && item.people > 1
+                        ? basePerPerson * item.people - item.amount
+                        : 0;
 
-              <label className="field">
-                Mobile number *
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  autoComplete="tel-national"
-                  placeholder="10-digit mobile number"
-                  value={form.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                />
-              </label>
-
-              <label className="field">
-                Email *
-                <input
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={form.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                />
-              </label>
+                    return (
+                      <button
+                        type="button"
+                        key={item.people}
+                        className={`pkg-card${item.popular ? ' is-popular' : ''}`}
+                        aria-pressed={isSelected}
+                        disabled={sending}
+                        onClick={() => {
+                          setPackagePeople(item.people);
+                          setErrorMessage('');
+                          setShowStep1Errors(false);
+                        }}
+                      >
+                        {item.popular && <span className="pkg-badge">Most popular</span>}
+                        <div className="pkg-head">
+                          <div className="pkg-label">
+                            <span>{item.label}</span>
+                            {item.description && <span className="pkg-desc">{item.description}</span>}
+                          </div>
+                          <span className="pkg-radio" aria-hidden="true">
+                            {isSelected && (
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                            )}
+                          </span>
+                        </div>
+                        <div className="pkg-price-row">
+                          <span className="pkg-price">₹{item.amount.toLocaleString('en-IN')}</span>
+                          <span className={`pkg-meta${savings > 0 ? ' is-savings' : ''}`}>
+                            {savings > 0 ? `Save ₹${savings.toLocaleString('en-IN')}` : 'Standard rate'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  });
+                })()}
+              </div>
+              <small style={{ color: 'var(--muted)' }}>Payment is required to confirm your appointment.</small>
             </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <h3 style={{ margin: 0, fontSize: '21px' }}>
+                Details for {packagePeople} {packagePeople === 1 ? 'person' : 'people'}
+              </h3>
+              <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
+                Person 1 is the main contact for booking and payment confirmations.
+              </span>
+            </div>
+            <BookingParticipants
+              participants={participantDrafts.slice(0, packagePeople)}
+              onChange={handleParticipantChange}
+              disabled={sending}
+              fieldErrors={step1FieldErrors}
+            />
           </>
         );
 
@@ -422,6 +558,12 @@ export default function BookingWizard() {
               </span>
             </div>
 
+            <div className="booking-party-summary">
+              <b>{selectedPackage.label} Health Check · {packagePeople} {packagePeople === 1 ? 'person' : 'people'}</b>
+              <p>Everyone in this package will attend the same branch, day and time slot.</p>
+            </div>
+            <BookingParticipantSummary participants={participants} />
+
             <div className="q">
               <span>Choose your nearest branch *</span>
               <div className="chips">
@@ -431,6 +573,7 @@ export default function BookingWizard() {
                     key={b.key}
                     className="chip"
                     aria-pressed={branch === b.key}
+                    disabled={sending}
                     onClick={() => {
                       setBranch(b.key);
                       setSlot('');
@@ -451,6 +594,7 @@ export default function BookingWizard() {
                     key={d.iso}
                     className="day"
                     aria-pressed={dayIndex === i}
+                    disabled={sending}
                     onClick={() => {
                       setDayIndex(i);
                       setSlot('');
@@ -481,7 +625,7 @@ export default function BookingWizard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
-                    Available Time Slots (Max {CONFIG.SLOT_CAPACITY} Persons Per Slot)
+                    Available Morning Time Slots
                   </span>
                   {slotsLoading && (
                     <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -492,40 +636,29 @@ export default function BookingWizard() {
                 <div className="slots">
                   {CONFIG.SLOT_TIMES.map((t) => {
                     const booked = (counts && counts[t]) || 0;
-                    const capacity = CONFIG.SLOT_CAPACITY || 5;
+                    const capacity = CONFIG.SLOT_CAPACITY;
                     const seatsLeft = Math.max(0, capacity - booked);
                     const isFull = booked >= capacity;
+                    const isUnavailable = !hasPackageCapacity(booked, capacity, packagePeople);
 
                     return (
                       <button
                         type="button"
                         key={t}
-                        className={`slot ${isFull ? 'slot-full' : ''}`}
-                        disabled={isFull}
+                        className={`slot ${isUnavailable ? 'slot-full' : ''}`}
+                        disabled={isUnavailable || sending || slotsLoading}
                         aria-pressed={slot === t}
                         onClick={() => setSlot(t)}
-                        title={
-                          isFull
-                            ? `Full: ${booked}/${capacity} booked`
-                            : `${seatsLeft} of ${capacity} seats remaining`
-                        }
                       >
                         <b>{t}</b>
-                        <div className="slot-fulfillment">
-                          <span
-                            className={`slot-count-badge ${
-                              isFull ? 'full' : booked > 0 ? 'partial' : 'empty'
-                            }`}
-                          >
-                            {booked} / {capacity} Booked
-                          </span>
-                        </div>
                         <small className="slot-availability-text">
                           {isFull
-                            ? `${capacity} / ${capacity} Full`
-                            : seatsLeft === 1
-                            ? 'Only 1 seat left'
-                            : `${seatsLeft} seats left`}
+                            ? 'Full'
+                            : isUnavailable
+                            ? `Not enough places for ${packagePeople} people`
+                            : seatsLeft <= 3
+                            ? `Only ${seatsLeft} left`
+                            : 'Available'}
                         </small>
                       </button>
                     );
@@ -548,21 +681,21 @@ export default function BookingWizard() {
     const firstName = form.name.trim().split(' ')[0] || 'there';
 
     const waShareText = encodeURIComponent(
-      `I just booked my free Health Score 100 check with Fitness with Gomzi. Booking ID: ${bookingId}, ${selectedDayObj?.label} at ${slot}, ${selectedBranchObj.name}.`
+      `I just booked my Health Score 100 check with Fitness with Gomzi. Booking ID: ${bookingId}, ${selectedDayObj?.label} at ${slot}, ${selectedBranchObj.name}.`
     );
 
     const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `Fitness With Gomzi ${selectedBranchObj.name} ${selectedBranchObj.addr}`
+      `Fitness with Gomzi ${selectedBranchObj.name} ${selectedBranchObj.addr}`
     )}`;
 
     return (
       <div className="book">
         <div className="book-side">
-          <span className="eyebrow" style={{ color: 'var(--lime)' }}>
+          <span className="eyebrow">
             BOOKING CONFIRMED
           </span>
-          <h2 style={{ margin: 0, fontSize: '34px', lineHeight: 1.15 }}>You’re all set!</h2>
-          <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--onDark)' }}>
+          <h2 style={{ margin: 0, fontSize: '34px', lineHeight: 1.15, color: 'var(--ink)' }}>You’re all set!</h2>
+          <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--text2)' }}>
             We look forward to seeing you at your scheduled check. Keep your WhatsApp handy for slot confirmation and prep instructions.
           </p>
 
@@ -571,19 +704,19 @@ export default function BookingWizard() {
               marginTop: 'auto',
               padding: '20px',
               borderRadius: '16px',
-              background: 'var(--dark2)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#FFFFFF',
+              border: '1px solid rgba(153, 194, 41, 0.45)',
               display: 'flex',
               flexDirection: 'column',
               gap: '8px'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--lime)', letterSpacing: '.06em', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--deep)', letterSpacing: '.06em', textTransform: 'uppercase' }}>
                 NEED TO RESCHEDULE?
               </span>
             </div>
-            <span style={{ fontSize: '13.5px', lineHeight: 1.6, color: 'var(--tint)' }}>
+            <span style={{ fontSize: '13.5px', lineHeight: 1.6, color: 'var(--text2)' }}>
               Message our support desk anytime on WhatsApp with your Booking ID:
             </span>
             <a
@@ -596,9 +729,9 @@ export default function BookingWizard() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                color: '#fff',
-                background: 'rgba(155, 192, 40, 0.15)',
-                border: '1px solid rgba(155, 192, 40, 0.35)',
+                color: 'var(--ink)',
+                background: 'var(--bg-tint)',
+                border: '1px solid rgba(153, 194, 41, 0.5)',
                 padding: '8px 14px',
                 borderRadius: '8px',
                 fontSize: '13px',
@@ -608,7 +741,7 @@ export default function BookingWizard() {
                 width: 'fit-content'
               }}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--deep)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
               </svg>
               <span>+91 88668 42520</span>
@@ -638,7 +771,7 @@ export default function BookingWizard() {
                   height="28"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#5B7A0E"
+                  stroke="#4E680A"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -651,7 +784,7 @@ export default function BookingWizard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <h3 style={{ margin: 0, fontSize: '28px', color: 'var(--ink)' }}>You’re booked, {firstName}!</h3>
                 <span style={{ fontSize: '15px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                  Check your email for confirmation and join our WhatsApp community for further updates and important instructions.
+                  Your payment receipt will be sent to your email and WhatsApp. Join our WhatsApp community for further updates and important instructions.
                 </span>
               </div>
             </div>
@@ -673,8 +806,9 @@ export default function BookingWizard() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '16px 22px',
-                  background: 'linear-gradient(135deg, #0B1210 0%, #15221D 100%)',
-                  color: '#fff',
+                  background: 'linear-gradient(135deg, #F2F7E2 0%, #E5F0C5 100%)',
+                  borderBottom: '1px solid #D5E3B3',
+                  color: 'var(--ink)',
                   flexWrap: 'wrap',
                   gap: '12px'
                 }}
@@ -685,13 +819,13 @@ export default function BookingWizard() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(155, 192, 40, 0.16)',
-                      border: '1px solid rgba(155, 192, 40, 0.35)',
+                      background: '#FFFFFF',
+                      border: '1px solid rgba(153, 194, 41, 0.45)',
                       padding: '4px 10px',
                       borderRadius: '999px',
                       fontSize: '11px',
                       fontWeight: 700,
-                      color: '#9BC028',
+                      color: 'var(--deep)',
                       letterSpacing: '.06em',
                       textTransform: 'uppercase'
                     }}
@@ -701,7 +835,7 @@ export default function BookingWizard() {
                         width: '6px',
                         height: '6px',
                         borderRadius: '50%',
-                        background: '#9BC028'
+                        background: 'var(--deep)'
                       }}
                     />
                     Confirmed Booking
@@ -709,7 +843,7 @@ export default function BookingWizard() {
                 </div>
 
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '11px', letterSpacing: '.1em', color: 'var(--onDark2)', fontWeight: 600 }}>
+                  <span style={{ fontSize: '11px', letterSpacing: '.1em', color: 'var(--text2)', fontWeight: 700 }}>
                     BOOKING ID:
                   </span>
                   <div
@@ -717,13 +851,13 @@ export default function BookingWizard() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '8px',
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                      background: '#FFFFFF',
+                      border: '1px solid rgba(153, 194, 41, 0.45)',
                       padding: '4px 10px',
                       borderRadius: '8px'
                     }}
                   >
-                    <span className="disp" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--lime)', letterSpacing: '0.04em' }}>
+                    <span className="disp" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--deep)', letterSpacing: '0.04em' }}>
                       {bookingId}
                     </span>
                     <button
@@ -734,14 +868,14 @@ export default function BookingWizard() {
                         border: 'none',
                         padding: 0,
                         cursor: 'pointer',
-                        color: copied ? 'var(--lime)' : 'var(--onDark2)',
+                        color: copied ? 'var(--deep)' : 'var(--muted)',
                         display: 'flex',
                         alignItems: 'center'
                       }}
                       title="Copy Booking ID"
                     >
                       {copied ? (
-                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--lime)' }}>Copied!</span>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--deep)' }}>Copied!</span>
                       ) : (
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
@@ -899,6 +1033,8 @@ export default function BookingWizard() {
               </div>
             </div>
 
+            <BookingParticipantSummary participants={submittedData?.participants || participants} />
+
             {/* Preparation & Fasting Checklist Card */}
             <div
               style={{
@@ -989,13 +1125,13 @@ export default function BookingWizard() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => submittedData && downloadHealthScorePDF(submittedData)}
+                onClick={() => submittedData && downloadPaymentReceiptPDF(submittedData)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   fontWeight: 700,
-                  boxShadow: '0 8px 24px -4px rgba(155, 192, 40, 0.45)'
+                  boxShadow: '0 8px 24px -4px rgba(153, 194, 41, 0.45)'
                 }}
               >
                 <svg
@@ -1013,7 +1149,7 @@ export default function BookingWizard() {
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span>Download My Report Slip (PDF)</span>
+                <span>Download Payment Receipt (PDF)</span>
               </button>
 
               <a
@@ -1063,18 +1199,20 @@ export default function BookingWizard() {
   const completionPct = Math.round((step / STEP_NAMES.length) * 100);
 
   return (
-    <section id="book" className="wrap" style={{ paddingTop: '80px', paddingBottom: '96px' }}>
+    <section id="book" className="sec-light">
+      <div className="wrap">
       <div className="book">
         <div className="book-side">
-          <span className="eyebrow" style={{ color: 'var(--lime)' }}>
-            BOOK YOUR FREE CHECK
+          <span className="eyebrow">
+            CONFIRM YOUR APPOINTMENT
           </span>
-          <h2 style={{ margin: 0, fontSize: '34px', lineHeight: 1.15 }}>Reserve your 45-minute slot.</h2>
-          <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--onDark)' }}>
-            Takes less than a minute. Your details stay private and are only used for your health check.
+          <h2 style={{ margin: 0, fontSize: '32px', lineHeight: 1.15, color: 'var(--ink)' }}>Book your blood test &amp; health check.</h2>
+          <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--text2)' }}>
+            Choose your package, enter each person’s details, then select your branch and time.
+            Pay to confirm your blood test and health check appointment.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '6px' }}>
             {STEP_NAMES.map((name, idx) => {
               const stepNum = idx + 1;
               const isPast = step > stepNum;
@@ -1095,14 +1233,17 @@ export default function BookingWizard() {
               marginTop: 'auto',
               padding: '18px',
               borderRadius: '16px',
-              background: 'var(--dark2)',
+              background: '#FFFFFF',
+              border: '1px solid rgba(153, 194, 41, 0.45)',
               display: 'flex',
               flexDirection: 'column',
               gap: '6px'
             }}
           >
-            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lime)' }}>BEFORE YOU COME</span>
-            <span style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--tint)' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--deep)' }}>
+              BEFORE YOU COME
+            </span>
+            <span style={{ fontSize: '13.5px', lineHeight: 1.6, color: 'var(--text2)' }}>
               Fast for 10–12 hours (water is fine), wear sportswear and shoes, and bring any old reports and your medicine list.
             </span>
           </div>
@@ -1131,11 +1272,11 @@ export default function BookingWizard() {
             </div>
           )}
 
-          <SubmitNotice />
+          <SubmitNotice crmConsent={crmConsent} onCrmConsentChange={setCrmConsent} disabled={sending} />
 
           <div className="navrow">
             {step > 1 ? (
-              <button type="button" className="btn btn-ghost" onClick={handleBack}>
+              <button type="button" className="btn btn-ghost" onClick={handleBack} disabled={sending}>
                 Back
               </button>
             ) : (
@@ -1144,15 +1285,16 @@ export default function BookingWizard() {
 
             <button
               type="button"
-              className="btn btn-dark"
+              className="btn btn-primary"
               style={{ minWidth: '180px' }}
-              disabled={sending}
+              disabled={sending || (step === 2 && slotsLoading)}
               onClick={handleNext}
             >
-              {sending ? 'Booking…' : step === 2 ? 'Confirm free booking' : 'Continue'}
+              {sending ? (step === 2 ? 'Opening payment…' : 'Booking…') : step === 2 ? `Pay ₹${HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople)?.amount || 0} & confirm` : 'Continue'}
             </button>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );
