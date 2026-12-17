@@ -1,5 +1,5 @@
 import React from 'react';
-import { HEALTH_SCORE_PACKAGES } from '../data/constants';
+import { EXTRA_FAMILY_PERSON_AMOUNT, HEALTH_SCORE_PACKAGES } from '../data/constants';
 
 const FEATURES = ['Blood test panel', 'Body composition & fitness checks', 'Personal Health Report Card', 'Expert report review'];
 
@@ -25,7 +25,13 @@ export default function HealthPackages({ onSelect }) {
                   <div><h3>{item.label} Health Check</h3><p>For {item.people} {item.people === 1 ? 'person' : 'people'}</p></div>
                 </div>
                 <div className="health-package-price"><strong>₹{item.amount.toLocaleString('en-IN')}</strong><span>total package price</span></div>
-                <p className="health-package-saving">{savings > 0 ? `Save ₹${savings.toLocaleString('en-IN')} compared with individual bookings` : 'Your complete health check in one visit'}</p>
+                <p className="health-package-saving">
+                  {item.people === 4
+                    ? `Save ₹${savings.toLocaleString('en-IN')} compared with individual bookings · +₹${EXTRA_FAMILY_PERSON_AMOUNT} per extra person`
+                    : savings > 0
+                      ? `Save ₹${savings.toLocaleString('en-IN')} compared with individual bookings`
+                      : 'Your complete health check in one visit'}
+                </p>
                 <ul>{FEATURES.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul>
                 <span className={`btn ${item.popular ? 'btn-primary' : 'btn-ghost'}`}>
                   Book for {item.people} {item.people === 1 ? 'person' : 'people'} <span aria-hidden="true">→</span>

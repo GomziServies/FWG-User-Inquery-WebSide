@@ -1,16 +1,19 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   CONFIG,
   BRANCHES,
   STEP_NAMES,
   HEALTH_SCORE_PACKAGES,
+  EXTRA_FAMILY_PERSON_AMOUNT,
+  MAX_HEALTH_SCORE_PEOPLE,
+  getHealthScorePackage,
   getDaysList
 } from '../data/constants';
 import { getHealthScorePDFBlob } from '../utils/pdfGenerator';
 import { downloadPaymentReceiptPDF } from '../utils/paymentReceipt';
-import SubmitNotice from './SubmitNotice';
 import BookingParticipants, { BookingParticipantSummary } from './BookingParticipants';
 import {
+  createEmptyParticipant,
   createParticipantDrafts,
   getBookingParticipants,
   getParticipantFieldErrors,
@@ -23,7 +26,7 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
   const daysList = React.useMemo(() => getDaysList(), []);
   const participants = getBookingParticipants(participantDrafts, packagePeople);
   const form = participants[0];
-  const selectedPackage = HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople);
+  const selectedPackage = getHealthScorePackage(packagePeople);
 
   const [step, setStep] = useState(1);
   const [payment, setPayment] = useState(null);
@@ -38,8 +41,9 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showStep1Errors, setShowStep1Errors] = useState(false);
-  const [crmConsent, setCrmConsent] = useState(false);
   const [copied, setCopied] = useState(false);
+  const pendingInquiryIdRef = useRef('');
+  const pendingLeadPromiseRef = useRef(null);
 
   const step1FieldErrors = React.useMemo(
     () => (showStep1Errors ? getParticipantFieldErrors(participantDrafts, packagePeople) : []),
@@ -131,9 +135,41 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
     if (field === 'phone') {
       cleanVal = cleanVal.replace(/\D/g, '').slice(-10);
     }
-    setParticipantDrafts((previous) => previous.map((person, personIndex) => (
-      personIndex === index ? { ...person, [field]: cleanVal } : person
-    )));
+    setParticipantDrafts((previous) => {
+      const next = Array.from(
+        { length: Math.max(previous.length, index + 1) },
+        (_, personIndex) => previous[personIndex] || createEmptyParticipant()
+      );
+      next[index] = { ...next[index], [field]: cleanVal };
+      return next;
+    });
+    if (errorMessage) setErrorMessage('');
+  };
+
+  const handleAddFamilyMember = () => {
+    if (packagePeople < 4 || packagePeople >= MAX_HEALTH_SCORE_PEOPLE) return;
+    const nextCount = packagePeople + 1;
+    setParticipantDrafts((previous) => {
+      if (previous.length >= nextCount) return previous;
+      return [
+        ...previous,
+        ...Array.from({ length: nextCount - previous.length }, () => createEmptyParticipant())
+      ];
+    });
+    setPackagePeople(nextCount);
+    setShowStep1Errors(false);
+    if (errorMessage) setErrorMessage('');
+  };
+
+  const handleRemoveFamilyMember = (index) => {
+    if (index < 4 || packagePeople <= 4) return;
+    setParticipantDrafts((previous) => {
+      const filtered = previous.filter((_, personIndex) => personIndex !== index);
+      while (filtered.length < 4) filtered.push(createEmptyParticipant());
+      return filtered;
+    });
+    setPackagePeople((previous) => Math.max(4, previous - 1));
+    setShowStep1Errors(false);
     if (errorMessage) setErrorMessage('');
   };
 
@@ -183,6 +219,10 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
       return;
     }
 
+    if (step === 1) {
+      void capturePendingLead({ bookingStage: 'details_entered' });
+    }
+
     setStep((prev) => prev + 1);
     const bookEl = document.getElementById('book');
     if (bookEl) {
@@ -208,7 +248,100 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
     setSending(false);
     setErrorMessage('');
     setShowStep1Errors(false);
-    setCrmConsent(false);
+    pendingInquiryIdRef.current = '';
+    pendingLeadPromiseRef.current = null;
+  };
+
+  const capturePendingLead = ({
+    bookingStage = 'details_entered',
+    pendingBookingRef = '',
+    razorpayOrderId = '',
+  } = {}) => {
+    const run = async () => {
+      const selectedBranchObj = BRANCHES.find((b) => b.key === branch) || null;
+      const selectedDayObj = dayIndex >= 0 ? daysList[dayIndex] : null;
+      const packageAmount = selectedPackage?.amount || 0;
+      const bookingSubject = selectedBranchObj
+        ? `Health Score 100 Booking - ${selectedBranchObj.name}`
+        : 'Health Score 100 Booking - Pending Payment';
+
+      const visitorId =
+        typeof window !== 'undefined'
+          ? (window.fgTracker && window.fgTracker.visitorId) ||
+            (window.localStorage && (() => { try { return localStorage.getItem('fg_vid'); } catch { return null; } })()) ||
+            null
+          : null;
+
+      const summaryLines = [
+        '=== HEALTH SCORE 100 PENDING BOOKING ===',
+        ...(pendingBookingRef ? [`Booking ID: ${pendingBookingRef}`] : []),
+        `Name: ${String(form.name || '').trim()}`,
+        `Mobile: ${form.phone}`,
+        `Email: ${String(form.email || '').trim()}`,
+        '',
+        '--- PEOPLE INCLUDED ---',
+        formatParticipantSummary(participants),
+        '',
+        '--- PACKAGE & STATUS ---',
+        `Package: ${packagePeople} ${packagePeople === 1 ? 'Person' : 'People'}`,
+        `Amount: ₹${packageAmount}`,
+        'Payment Status: Payment Pending',
+      ];
+      if (selectedBranchObj) summaryLines.push(`Branch: ${selectedBranchObj.name}`);
+      if (selectedDayObj) summaryLines.push(`Date: ${selectedDayObj.label}`);
+      if (slot) summaryLines.push(`Slot: ${slot}`);
+
+      try {
+        const res = await fetch(`${CONFIG.API_URL}/public/v1/contact-inquiry`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(pendingInquiryIdRef.current ? { inquiryId: pendingInquiryIdRef.current } : {}),
+            name: String(form.name || '').trim(),
+            email: String(form.email || '').trim(),
+            mobile: form.phone,
+            subject: bookingSubject,
+            source: 'https://fitnesswithgomzi.com/health-score',
+            message: summaryLines.join('\n'),
+            details: {
+              ...(pendingBookingRef ? { bookingId: pendingBookingRef } : {}),
+              bookingType: 'health-score',
+              paymentStatus: 'pending',
+              bookingStage,
+              packagePeople,
+              packageLabel: selectedPackage?.label || `${packagePeople} ${packagePeople === 1 ? 'Person' : 'People'}`,
+              packageAmount,
+              amount: packageAmount,
+              participants,
+              ...(selectedBranchObj ? { branch: selectedBranchObj.name, branchKey: selectedBranchObj.key } : {}),
+              ...(selectedDayObj ? { date: selectedDayObj.iso, dateLabel: selectedDayObj.label } : {}),
+              ...(slot ? { slot } : {}),
+              ...(razorpayOrderId ? { razorpayOrderId } : {}),
+              ...(visitorId ? { visitor_id: visitorId } : {}),
+            },
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json?.data?.inquiryId) {
+          pendingInquiryIdRef.current = String(json.data.inquiryId);
+        }
+        return {
+          ok: res.ok,
+          status: res.status,
+          message: json?.message || '',
+          inquiryId: json?.data?.inquiryId || pendingInquiryIdRef.current || null,
+        };
+      } catch (err) {
+        console.warn('Pending lead capture error:', err);
+        return { ok: false, status: 0, message: '' };
+      }
+    };
+
+    const chained = Promise.resolve(pendingLeadPromiseRef.current)
+      .catch(() => null)
+      .then(() => run());
+    pendingLeadPromiseRef.current = chained;
+    return chained;
   };
 
   const startPayment = async () => {
@@ -230,6 +363,19 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
       const order = orderJson?.data;
       if (!orderRes.ok || !order?.razorpay?.order_id) throw new Error(orderJson?.message || 'Could not start payment.');
       if (!/^FG-HFC\d{4,}$/.test(order.booking_ref || '')) throw new Error('Could not create your booking reference. Please try again.');
+
+      const pendingSync = await capturePendingLead({
+        bookingStage: 'payment_initiated',
+        pendingBookingRef: order.booking_ref,
+        razorpayOrderId: order.razorpay.order_id,
+      });
+      if (pendingSync && pendingSync.status === 400 && pendingSync.message) {
+        if (branch && dayIndex >= 0 && daysList[dayIndex]?.iso) {
+          fetchSlotAvailability(branch, daysList[dayIndex].iso);
+        }
+        setSlot('');
+        throw new Error(pendingSync.message);
+      }
 
       await new Promise((resolve, reject) => {
         const openCheckout = () => {
@@ -285,26 +431,8 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
 
     const bookingSubject = `Health Score 100 Paid Check - ${selectedBranchObj.name}`;
 
-    // Only share optional site-visit activity with CRM if the user explicitly ticked the optional
-    // checkbox or previously consented; booking submission always works without tracking consent.
-    if (crmConsent && typeof window !== 'undefined' && window.fgTracker && window.fgTracker.consentOnSubmit) {
-      try {
-        await Promise.race([
-          window.fgTracker.consentOnSubmit(
-            {
-              full_name: String(form.name || '').trim(),
-              phone_number: String(form.phone || '').replace(/\D/g, ''),
-              email: String(form.email || '').trim(),
-            },
-            bookingSubject
-          ),
-          new Promise((resolve) => setTimeout(resolve, 2500)),
-        ]);
-      } catch {}
-    }
-
     const visitorId =
-      crmConsent && typeof window !== 'undefined'
+      typeof window !== 'undefined'
         ? (window.fgTracker && window.fgTracker.visitorId) ||
           (window.localStorage && (() => { try { return localStorage.getItem('fg_vid'); } catch { return null; } })()) ||
           null
@@ -325,8 +453,11 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
       slot,
       packagePeople,
       bookingType: 'health-score',
+      paymentStatus: 'paid',
+      bookingStage: 'confirmed',
       packageLabel: selectedPackage.label,
-      packageAmount: HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople)?.amount || 0,
+      packageAmount: selectedPackage.amount,
+      amount: selectedPackage.amount,
       payment: paymentResult || payment || null
     };
 
@@ -384,9 +515,13 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
       ...(visitorId ? { visitor_id: visitorId } : {})
     };
 
-    // Step D: Submit to fg-api contact-inquiry
+    // Step D: Submit to fg-api contact-inquiry (updating existing pending lead in-place when available)
+    if (pendingLeadPromiseRef.current) {
+      await Promise.resolve(pendingLeadPromiseRef.current).catch(() => null);
+    }
     try {
       const inquiryPayload = {
+        ...(pendingInquiryIdRef.current ? { inquiryId: pendingInquiryIdRef.current } : {}),
         name: form.name.trim(),
         email: bookingData.email,
         mobile: form.phone,
@@ -480,10 +615,11 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
                 {(() => {
                   const basePerPerson = HEALTH_SCORE_PACKAGES.find((p) => p.people === 1)?.amount || 0;
                   return HEALTH_SCORE_PACKAGES.map((item) => {
-                    const isSelected = packagePeople === item.people;
+                    const isSelected = item.people === 4 ? packagePeople >= 4 : packagePeople === item.people;
+                    const displayItem = item.people === 4 && packagePeople >= 4 ? selectedPackage : item;
                     const savings =
-                      basePerPerson > 0 && item.people > 1
-                        ? basePerPerson * item.people - item.amount
+                      basePerPerson > 0 && displayItem.people > 1
+                        ? basePerPerson * displayItem.people - displayItem.amount
                         : 0;
 
                     return (
@@ -494,7 +630,7 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
                         aria-pressed={isSelected}
                         disabled={sending}
                         onClick={() => {
-                          setPackagePeople(item.people);
+                          setPackagePeople(item.people === 4 ? (packagePeople >= 4 ? packagePeople : 4) : item.people);
                           setErrorMessage('');
                           setShowStep1Errors(false);
                         }}
@@ -502,8 +638,8 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
                         {item.popular && <span className="pkg-badge">Most popular</span>}
                         <div className="pkg-head">
                           <div className="pkg-label">
-                            <span>{item.label}</span>
-                            {item.description && <span className="pkg-desc">{item.description}</span>}
+                            <span>{displayItem.label}</span>
+                            {displayItem.description && <span className="pkg-desc">{displayItem.description}</span>}
                           </div>
                           <span className="pkg-radio" aria-hidden="true">
                             {isSelected && (
@@ -514,9 +650,15 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
                           </span>
                         </div>
                         <div className="pkg-price-row">
-                          <span className="pkg-price">₹{item.amount.toLocaleString('en-IN')}</span>
+                          <span className="pkg-price">₹{displayItem.amount.toLocaleString('en-IN')}</span>
                           <span className={`pkg-meta${savings > 0 ? ' is-savings' : ''}`}>
-                            {savings > 0 ? `Save ₹${savings.toLocaleString('en-IN')}` : 'Standard rate'}
+                            {item.people === 4 && packagePeople > 4
+                              ? `+₹${EXTRA_FAMILY_PERSON_AMOUNT}/extra person`
+                              : item.people === 4
+                                ? `Save ₹${savings.toLocaleString('en-IN')} · +₹${EXTRA_FAMILY_PERSON_AMOUNT}/person`
+                                : savings > 0
+                                  ? `Save ₹${savings.toLocaleString('en-IN')}`
+                                  : 'Standard rate'}
                           </span>
                         </div>
                       </button>
@@ -536,11 +678,32 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
               </span>
             </div>
             <BookingParticipants
-              participants={participantDrafts.slice(0, packagePeople)}
+              participants={Array.from({ length: packagePeople }, (_, idx) => participantDrafts[idx] || createEmptyParticipant())}
               onChange={handleParticipantChange}
+              onRemovePerson={handleRemoveFamilyMember}
               disabled={sending}
               fieldErrors={step1FieldErrors}
             />
+            {packagePeople >= 4 && (
+              <div className="booking-add-member-bar">
+                <div className="booking-add-member-info">
+                  <strong>Need to add another family member?</strong>
+                  <span>
+                    Add person {packagePeople < MAX_HEALTH_SCORE_PEOPLE ? packagePeople + 1 : MAX_HEALTH_SCORE_PEOPLE} for ₹{EXTRA_FAMILY_PERSON_AMOUNT} per person (up to {MAX_HEALTH_SCORE_PEOPLE} people total).
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={sending || packagePeople >= MAX_HEALTH_SCORE_PEOPLE}
+                  onClick={handleAddFamilyMember}
+                >
+                  {packagePeople >= MAX_HEALTH_SCORE_PEOPLE
+                    ? `Max ${MAX_HEALTH_SCORE_PEOPLE} people reached`
+                    : `+ Add family member (+₹${EXTRA_FAMILY_PERSON_AMOUNT})`}
+                </button>
+              </div>
+            )}
           </>
         );
 
@@ -1272,8 +1435,6 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
             </div>
           )}
 
-          <SubmitNotice crmConsent={crmConsent} onCrmConsentChange={setCrmConsent} disabled={sending} />
-
           <div className="navrow">
             {step > 1 ? (
               <button type="button" className="btn btn-ghost" onClick={handleBack} disabled={sending}>
@@ -1290,7 +1451,7 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
               disabled={sending || (step === 2 && slotsLoading)}
               onClick={handleNext}
             >
-              {sending ? (step === 2 ? 'Opening payment…' : 'Booking…') : step === 2 ? `Pay ₹${HEALTH_SCORE_PACKAGES.find((item) => item.people === packagePeople)?.amount || 0} & confirm` : 'Continue'}
+              {sending ? (step === 2 ? 'Opening payment…' : 'Booking…') : step === 2 ? `Pay ₹${selectedPackage.amount.toLocaleString('en-IN')} & confirm` : 'Continue'}
             </button>
           </div>
         </div>

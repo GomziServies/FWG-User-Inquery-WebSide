@@ -38,7 +38,7 @@ export default function StatsStrip() {
                 <small>on-site health check</small>
               </div>
               <div>
-                <span className="disp">₹999+</span>
+                <span className="disp">₹579+</span>
                 <small>transparent package pricing</small>
               </div>
             </div>

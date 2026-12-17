@@ -1,7 +1,7 @@
 import React from 'react';
 import './BookingParticipants.css';
 
-export default function BookingParticipants({ participants, onChange, disabled = false, fieldErrors = [] }) {
+export default function BookingParticipants({ participants, onChange, onRemovePerson, disabled = false, fieldErrors = [] }) {
   const primary = participants[0];
   return (
     <div className="booking-people" aria-label={`Details for ${participants.length} ${participants.length === 1 ? 'person' : 'people'}`}>
@@ -12,7 +12,22 @@ export default function BookingParticipants({ participants, onChange, disabled =
         const err = fieldErrors[index] || {};
         return (
           <fieldset className="booking-person" key={index} disabled={disabled}>
-            <legend>Person {index + 1}{index === 0 && <span>Main contact</span>}</legend>
+            <legend>
+              Person {index + 1}
+              {index === 0 && <span>Main contact</span>}
+              {index >= 4 && <span>Extra +₹449</span>}
+              {index >= 4 && onRemovePerson && (
+                <button
+                  type="button"
+                  className="booking-person-remove"
+                  disabled={disabled}
+                  onClick={() => onRemovePerson(index)}
+                  aria-label={`Remove Person ${index + 1}`}
+                >
+                  Remove
+                </button>
+              )}
+            </legend>
             {index === 0 ? (
               <p className="booking-person-note">Booking and payment confirmations will be sent to this person.</p>
             ) : (

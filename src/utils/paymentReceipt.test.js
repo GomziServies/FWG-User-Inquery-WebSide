@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPaymentReceiptPDF } from './paymentReceipt.js';
 
-for (const [people, amount, label] of [[1, 999, 'Single'], [2, 1499, 'Couple'], [4, 2799, 'Family']]) {
+for (const [people, amount, label] of [[1, 579, 'Single'], [2, 999, 'Couple'], [4, 1799, 'Family'], [5, 2248, 'Family'], [6, 2697, 'Family']]) {
   test(`${label} receipt contains the payment and every participant`, () => {
     const data = {
       bookingId: 'FG-HFC0001', name: 'Other Contact', phone: '9876543210', email: 'other@example.com',
@@ -30,11 +30,11 @@ for (const [people, amount, label] of [[1, 999, 'Single'], [2, 1499, 'Couple'], 
   });
 }
 test('a payment receipt cannot be generated for an unpaid booking', () => {
-  assert.throws(() => createPaymentReceiptPDF({ packageAmount: 999 }), /completed payment/);
+  assert.throws(() => createPaymentReceiptPDF({ packageAmount: 579 }), /completed payment/);
   assert.throws(() => createPaymentReceiptPDF({ payment: { razorpay_payment_id: 'pay_example', amount: 0 } }), /completed payment/);
 });
 test('Person 1 is billed even when the participants are supplied out of order', () => {
-  const doc = createPaymentReceiptPDF({ bookingId: 'HS-EXAMPLE', payment: { razorpay_payment_id: 'pay_example', amount: 1499 }, participants: [
+  const doc = createPaymentReceiptPDF({ bookingId: 'HS-EXAMPLE', payment: { razorpay_payment_id: 'pay_example', amount: 999 }, participants: [
     { person: 2, name: 'Second Member', email: 'second@example.com' },
     { person: 1, name: 'Primary Member', email: 'primary@example.com', phone: '9876543210' },
   ] });

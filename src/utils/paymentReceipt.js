@@ -15,7 +15,7 @@ export function createPaymentReceiptPDF(data = {}) {
   const money = (value) => `INR ${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const paidAt = new Date(data.payment.paidAt || data.submittedAt);
   const paidDate = Number.isNaN(paidAt.getTime()) ? '-' : paidAt.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
-  const pack = String(data.packageLabel || ({ 1: 'Single', 2: 'Couple', 4: 'Family' }[participants.length]) || 'Health');
+  const pack = String(data.packageLabel || (participants.length >= 4 ? 'Family' : { 1: 'Single', 2: 'Couple' }[participants.length]) || 'Health');
   const service = `${pack.replace(/ Health Check$/i, '')} Health Check`;
   const clean = (value) => String(value ?? '-').replace(/[\u2013\u2014]/g, '-');
   const green = [153, 194, 41];

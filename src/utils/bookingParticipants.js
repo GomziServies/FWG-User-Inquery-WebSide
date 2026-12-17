@@ -1,23 +1,37 @@
-export function createParticipantDrafts() {
-  return Array.from({ length: 4 }, () => ({ name: '', phone: '', email: '', usePrimaryContact: false }));
+export const MAX_BOOKING_PEOPLE = 10;
+
+export function createEmptyParticipant() {
+  return { name: '', phone: '', email: '', usePrimaryContact: false };
+}
+
+export function createParticipantDrafts(count = 4) {
+  return Array.from({ length: Math.max(4, count) }, () => createEmptyParticipant());
+}
+
+export function isValidPackagePeople(people) {
+  const count = Number(people);
+  return count === 1 || count === 2 || (Number.isInteger(count) && count >= 4 && count <= MAX_BOOKING_PEOPLE);
 }
 
 export function getBookingParticipants(drafts, people) {
-  const primary = drafts[0];
-  return drafts.slice(0, people).map((participant, index) => {
-    const contact = index > 0 && participant.usePrimaryContact ? primary : participant;
+  const total = Number.isInteger(people) && people > 0 ? people : 0;
+  const primary = drafts[0] || createEmptyParticipant();
+  return Array.from({ length: total }, (_, index) => {
+    const participant = drafts[index] || createEmptyParticipant();
+    const shared = index > 0 && participant.usePrimaryContact;
+    const contact = shared ? primary : participant;
     return {
       person: index + 1,
-      name: participant.name.trim(),
-      phone: contact.phone.replace(/\D/g, '').slice(-10),
-      email: contact.email.trim(),
-      usePrimaryContact: index > 0 && participant.usePrimaryContact
+      name: String(participant.name || '').trim(),
+      phone: String(contact.phone || '').replace(/\D/g, '').slice(-10),
+      email: String(contact.email || '').trim(),
+      usePrimaryContact: shared
     };
   });
 }
 
 export function getParticipantFieldErrors(drafts, people) {
-  if (![1, 2, 4].includes(people)) return [];
+  if (!isValidPackagePeople(people)) return [];
   const participants = getBookingParticipants(drafts, people);
   return participants.map((participant) => {
     const errors = { name: '', phone: '', email: '' };
@@ -35,7 +49,7 @@ export function getParticipantFieldErrors(drafts, people) {
 }
 
 export function validateBookingParticipants(drafts, people) {
-  if (![1, 2, 4].includes(people)) return 'Please select a valid health check package.';
+  if (!isValidPackagePeople(people)) return 'Please select a valid health check package.';
   const participants = getBookingParticipants(drafts, people);
   if (participants.length !== people) return `Please enter details for all ${people} people.`;
   const fieldErrors = getParticipantFieldErrors(drafts, people);

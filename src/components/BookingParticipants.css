@@ -31,6 +31,55 @@
   vertical-align: middle;
 }
 
+.booking-person-remove {
+  margin-left: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: #B91C1C;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.booking-person-remove:hover:not(:disabled) {
+  border-color: #FCA5A5;
+  background: #FEF2F2;
+}
+
+.booking-person-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.booking-add-member-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--deep);
+  border-radius: 14px;
+  background: var(--bg-tint);
+}
+
+.booking-add-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.booking-add-member-info strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
 .booking-person-note,
 .booking-person-shared {
   margin: 0 0 16px;

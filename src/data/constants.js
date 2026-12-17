@@ -9,11 +9,31 @@ export const CONFIG = {
   ADMIN_WHATSAPP: '918866842520'
 };
 
+export const EXTRA_FAMILY_PERSON_AMOUNT = 449;
+export const MAX_HEALTH_SCORE_PEOPLE = CONFIG.SLOT_CAPACITY;
+
 export const HEALTH_SCORE_PACKAGES = [
-  { people: 1, amount: 999, label: 'Single', description: '1 Person' },
-  { people: 2, amount: 1499, label: 'Couple', description: '2 People', popular: true },
-  { people: 4, amount: 2799, label: 'Family', description: 'For 4 people' }
+  { people: 1, amount: 579, label: 'Single', description: '1 Person' },
+  { people: 2, amount: 999, label: 'Couple', description: '2 People', popular: true },
+  { people: 4, amount: 1799, label: 'Family', description: 'For 4 people' }
 ];
+
+export function getHealthScorePackage(people) {
+  const count = Number(people);
+  const familyPkg = HEALTH_SCORE_PACKAGES[2];
+  if (Number.isInteger(count) && count >= 4 && count <= MAX_HEALTH_SCORE_PEOPLE) {
+    const extraPeople = count - 4;
+    return {
+      ...familyPkg,
+      basePeople: 4,
+      extraPeople,
+      people: count,
+      amount: familyPkg.amount + extraPeople * EXTRA_FAMILY_PERSON_AMOUNT,
+      description: extraPeople > 0 ? `${count} people (4 + ${extraPeople} extra)` : familyPkg.description
+    };
+  }
+  return HEALTH_SCORE_PACKAGES.find((item) => item.people === count) || HEALTH_SCORE_PACKAGES[0];
+}
 
 export const BRANCHES = [
   {
@@ -139,7 +159,7 @@ export const FAQS = [
   },
   {
     q: 'How much does it cost?',
-    a: 'Packages are ₹999 for 1 person, ₹1,499 for 2 people and ₹2,799 for 4 people. Payment is required to confirm the appointment.'
+    a: 'Packages are ₹579 for 1 person, ₹999 for 2 people, and ₹1,799 for 4 people (+₹449 per extra person, up to 10 people). Payment is required to confirm the appointment.'
   },
   {
     q: 'Is there any pressure to buy a program?',

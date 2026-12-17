@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createParticipantDrafts, getBookingParticipants, getParticipantFieldErrors, validateBookingParticipants, formatParticipantSummary, hasPackageCapacity } from './bookingParticipants.js';
+import { createEmptyParticipant, createParticipantDrafts, getBookingParticipants, getParticipantFieldErrors, validateBookingParticipants, formatParticipantSummary, hasPackageCapacity, isValidPackagePeople } from './bookingParticipants.js';
 
 function filledDrafts() {
   return createParticipantDrafts().map((person, index) => ({ ...person, name: `Person Example ${index + 1}`, phone: `987654321${index}`, email: `person${index + 1}@example.com` }));
@@ -78,4 +78,26 @@ test('getParticipantFieldErrors flags all empty or invalid fields across every p
   assert.ok(errors[0].name && errors[0].phone && errors[0].email);
   assert.ok(errors[1].name && errors[1].phone);
   assert.equal(errors[1].email, '');
+});
+
+test('Family package supports 4 to 10 people and rejects 3 or 11 people', () => {
+  assert.equal(isValidPackagePeople(3), false);
+  assert.equal(isValidPackagePeople(11), false);
+  assert.equal(isValidPackagePeople(4), true);
+  assert.equal(isValidPackagePeople(5), true);
+  assert.equal(isValidPackagePeople(10), true);
+  assert.match(validateBookingParticipants(createParticipantDrafts(), 3), /valid health check package/);
+  assert.match(validateBookingParticipants(createParticipantDrafts(), 11), /valid health check package/);
+
+  const drafts = Array.from({ length: 6 }, (_, index) => ({
+    ...createEmptyParticipant(),
+    name: `Family Member ${index + 1}`,
+    phone: `987654321${index}`,
+    email: `family${index + 1}@example.com`,
+  }));
+  assert.equal(validateBookingParticipants(drafts, 5), '');
+  assert.equal(validateBookingParticipants(drafts, 6), '');
+  assert.equal(getBookingParticipants(drafts, 6).length, 6);
+  // Missing trailing drafts still validate safely as empty Person 5 fields
+  assert.match(validateBookingParticipants(drafts.slice(0, 4), 5), /Person 5.*full name/);
 });
