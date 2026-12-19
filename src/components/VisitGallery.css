@@ -24,27 +24,13 @@
   min-width: 0;
 }
 
-.visit-gallery-trigger {
-  position: relative;
-  display: block;
+.visit-gallery-frame {
   width: 100%;
-  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--bg-soft);
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  cursor: zoom-in;
-  transition: border-color 0.2s ease;
-}
-
-.visit-gallery-trigger:hover {
-  border-color: var(--line2);
-}
-
-.visit-gallery-trigger:focus-visible {
-  outline: 3px solid var(--volt-2);
-  outline-offset: 3px;
 }
 
 .visit-gallery-img {
@@ -52,35 +38,6 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.visit-gallery-trigger:hover .visit-gallery-img,
-.visit-gallery-trigger:focus-visible .visit-gallery-img {
-  transform: scale(1.025);
-}
-
-.visit-gallery-expand {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: rgba(18, 28, 24, 0.72);
-  color: #FFFFFF;
-  opacity: 0;
-  transform: scale(0.94);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  pointer-events: none;
-}
-
-.visit-gallery-trigger:hover .visit-gallery-expand,
-.visit-gallery-trigger:focus-visible .visit-gallery-expand {
-  opacity: 1;
-  transform: scale(1);
 }
 
 .visit-gallery-fallback {
@@ -117,129 +74,6 @@
   max-width: 38ch;
 }
 
-/* Native top-layer lightbox */
-.visit-lightbox {
-  width: min(92vw, 760px);
-  max-width: none;
-  max-height: 92vh;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: #FFFFFF;
-  color: var(--ink);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-}
-
-.visit-lightbox::backdrop {
-  background: rgba(18, 28, 24, 0.78);
-  backdrop-filter: blur(4px);
-}
-
-.visit-lightbox-body {
-  display: flex;
-  flex-direction: column;
-}
-
-.visit-lightbox-stage {
-  position: relative;
-  background: var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  max-height: 68vh;
-  overflow: hidden;
-}
-
-.visit-lightbox-img {
-  width: 100%;
-  max-height: 68vh;
-  object-fit: contain;
-  display: block;
-}
-
-.visit-lightbox-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(18, 28, 24, 0.78);
-  color: #FFFFFF;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.visit-lightbox-close:hover {
-  background: var(--ink);
-}
-
-.visit-lightbox-footer {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 18px 22px 20px;
-}
-
-.visit-lightbox-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.visit-lightbox-meta h3 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.visit-lightbox-meta p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.visit-lightbox-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.visit-lightbox-counter {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-right: 4px;
-  white-space: nowrap;
-}
-
-.visit-lightbox-nav {
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  border: 1px solid var(--line2);
-  background: #FFFFFF;
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
-}
-
-.visit-lightbox-nav:hover {
-  border-color: var(--ink);
-  background: var(--bg-soft);
-}
-
 @media (max-width: 760px) {
   .visit-gallery-section {
     padding: 44px 0 36px;
@@ -252,36 +86,5 @@
   .visit-gallery-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
-  }
-
-  .visit-gallery-expand {
-    opacity: 0.88;
-    transform: none;
-  }
-
-  .visit-lightbox-footer {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    padding: 16px 18px 18px;
-  }
-
-  .visit-lightbox-controls {
-    justify-content: flex-end;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .visit-gallery-img,
-  .visit-gallery-expand,
-  .visit-gallery-trigger,
-  .visit-lightbox-close,
-  .visit-lightbox-nav {
-    transition: none;
-  }
-
-  .visit-gallery-trigger:hover .visit-gallery-img,
-  .visit-gallery-trigger:focus-visible .visit-gallery-img {
-    transform: none;
   }
 }
