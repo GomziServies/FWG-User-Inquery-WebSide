@@ -1,8 +1,8 @@
 .hero.health-landing-hero {
   max-width: 1180px;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   grid-template-areas: 'heading visual' 'details visual';
-  gap: 22px 56px;
+  gap: 22px 36px;
   align-items: start;
   padding: 44px 24px 24px;
 }
@@ -155,13 +155,7 @@
   color: var(--muted);
 }
 
-.hero.health-landing-hero .health-hero-preview {
-  align-self: center;
-  width: 100%;
-  max-width: 520px;
-  min-width: 0;
-  margin: 0;
-}
+/* Circular wheel sizing and framing live in HeroHealthPreview.css */
 
 .hero.health-landing-hero .health-blood-package-preview {
   padding-bottom: 0;
@@ -334,8 +328,8 @@
 
 @media (max-width: 980px) {
   .hero.health-landing-hero {
-    gap: 22px 28px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 22px 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .health-landing-hero .badge-live {
