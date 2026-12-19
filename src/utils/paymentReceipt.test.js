@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPaymentReceiptPDF } from './paymentReceipt.js';
 
-for (const [people, amount, label] of [[1, 579, 'Single'], [2, 999, 'Couple'], [4, 1799, 'Family'], [5, 2248, 'Family'], [6, 2697, 'Family']]) {
+for (const [people, amount, label] of [[1, 579, 'Single'], [2, 999, 'Couple'], [3, 1399, 'Trio'], [4, 1799, 'Family'], [5, 2248, 'Family'], [6, 2697, 'Family']]) {
   test(`${label} receipt contains the payment and every participant`, () => {
     const data = {
       bookingId: 'FG-HFC0001', name: 'Other Contact', phone: '9876543210', email: 'other@example.com',

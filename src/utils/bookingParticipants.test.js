@@ -80,13 +80,14 @@ test('getParticipantFieldErrors flags all empty or invalid fields across every p
   assert.equal(errors[1].email, '');
 });
 
-test('Family package supports 4 to 10 people and rejects 3 or 11 people', () => {
-  assert.equal(isValidPackagePeople(3), false);
+test('Trio (3) and Family (4 to 10) packages validate cleanly while 0 or 11 people are rejected', () => {
+  assert.equal(isValidPackagePeople(0), false);
+  assert.equal(isValidPackagePeople(3), true);
   assert.equal(isValidPackagePeople(11), false);
   assert.equal(isValidPackagePeople(4), true);
   assert.equal(isValidPackagePeople(5), true);
   assert.equal(isValidPackagePeople(10), true);
-  assert.match(validateBookingParticipants(createParticipantDrafts(), 3), /valid health check package/);
+  assert.match(validateBookingParticipants(createParticipantDrafts(), 0), /valid health check package/);
   assert.match(validateBookingParticipants(createParticipantDrafts(), 11), /valid health check package/);
 
   const drafts = Array.from({ length: 6 }, (_, index) => ({
@@ -95,6 +96,8 @@ test('Family package supports 4 to 10 people and rejects 3 or 11 people', () => 
     phone: `987654321${index}`,
     email: `family${index + 1}@example.com`,
   }));
+  assert.equal(validateBookingParticipants(drafts, 3), '');
+  assert.equal(getBookingParticipants(drafts, 3).length, 3);
   assert.equal(validateBookingParticipants(drafts, 5), '');
   assert.equal(validateBookingParticipants(drafts, 6), '');
   assert.equal(getBookingParticipants(drafts, 6).length, 6);

@@ -10,7 +10,7 @@ export function createParticipantDrafts(count = 4) {
 
 export function isValidPackagePeople(people) {
   const count = Number(people);
-  return count === 1 || count === 2 || (Number.isInteger(count) && count >= 4 && count <= MAX_BOOKING_PEOPLE);
+  return Number.isInteger(count) && count >= 1 && count <= MAX_BOOKING_PEOPLE;
 }
 
 export function getBookingParticipants(drafts, people) {

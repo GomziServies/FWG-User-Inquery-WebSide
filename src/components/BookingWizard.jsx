@@ -605,7 +605,7 @@ export default function BookingWizard({ packagePeople, setPackagePeople, partici
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <h3 style={{ margin: 0, fontSize: '24px' }}>Choose your package</h3>
               <span style={{ fontSize: '14px', color: 'var(--muted)' }}>
-                Select Single, Couple or Family, then enter each person’s details.
+                Select Single, Couple, Trio or Family, then enter each person’s details.
               </span>
             </div>
 
