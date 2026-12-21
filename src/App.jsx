@@ -12,6 +12,7 @@ import FAQ from './components/FAQ';
 import BottomCTA from './components/BottomCTA';
 import Footer from './components/Footer';
 import CookieConsent from './components/CookieConsent';
+import BookSlotPopup from './components/BookSlotPopup';
 import WhatsAppFloat from './components/WhatsAppFloat';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import { BRANCHES } from './data/constants';
@@ -108,6 +109,7 @@ export default function App() {
       <Footer onSelectBranch={handleSelectBranchFromFooter} onNavigate={navigateTo} />
       <WhatsAppFloat />
       <CookieConsent />
+      <BookSlotPopup onBook={() => navigateTo('/#book')} paused={isPrivacyPage} />
     </div>
   );
 }
